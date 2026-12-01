@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>SISTEMA DE PROTECCIÓN Y CERTIFICACIÓN EJECUTIVA - Ejecutiva Ambiental</title>
+  <link rel="stylesheet" href="/marca/marca.css">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>SISTEMA DE PROTECCIÓN Y CERTIFICACIÓN EJECUTIVA</h1>
+    <p>Ejecutiva Ambiental · Seguridad e Higiene</p>
+  </div>
+
+  <!-- AUTH BAR (registro de folios para verificación) -->
+  <div class="auth-bar" id="authBar">
+    <div class="auth-info">
+      <span class="auth-dot" id="authDot"></span>
+      <span id="authInfoText">Verificación de folios: sin sesión</span>
+    </div>
+    <div class="auth-actions" id="authActions">
+      <input type="email" id="authEmail" placeholder="correo" autocomplete="username" />
+      <input type="password" id="authPass" placeholder="contraseña" autocomplete="current-password" />
+      <button class="btn-mini" id="btnAuthLogin" type="button">Iniciar sesión</button>
+    </div>
+  </div>
+
+  <!-- PANEL DE GESTIÓN DE FOLIOS (solo con sesión) -->
+  <div class="mgmt hidden" id="mgmtPanel">
+    <div class="mgmt-search">
+      <input type="text" id="mgmtFolio" placeholder="Buscar folio (vacío = mostrar todos)" autocomplete="off" />
+      <select id="mgmtEstado" aria-label="Filtrar por estado">
+        <option value="">Todos los estados</option>
+        <option value="activo">Vigentes</option>
+        <option value="reemplazado">Reemplazados</option>
+        <option value="anulado">Anulados</option>
+      </select>
+      <button class="btn-mini" id="btnMgmtSearch" type="button">Buscar</button>
+      <button class="btn-mini ghost" id="btnMgmtAll" type="button">Ver todos</button>
+    </div>
+    <div id="mgmtResult" class="mgmt-result"></div>
+    <div id="opsPanel" class="mgmt-result hidden"></div>
+    <datalist id="normasQr"></datalist>
+  </div>
+
+  <!-- STEPPER (se genera dinámicamente según el modo) -->
+  <div class="stepper" id="stepper"></div>
+
+  <!-- ===== STEP 1: MODO ===== -->
+  <section id="step1" class="step-panel">
+    <p class="step-title">¿Qué tipo de documento vas a procesar?</p>
+    <p class="step-subtitle">Elige el modo según el propósito del documento. Esto ajustará automáticamente las opciones disponibles.</p>
+
+    <div class="mode-grid">
+      <div class="mode-card active" id="cardFinal">
+        <span class="mode-icon">📋</span>
+        <h4>Informe Final Digital</h4>
+        <p>Para informes oficiales con certificación y numeración profesional.</p>
+        <ul>
+          <li>Certificado opcional (pág. 2, sin numerar)</li>
+          <li>Paginación excluyendo el certificado</li>
+          <li>Marca de agua configurable</li>
+          <li>Metadata institucional completa</li>
+        </ul>
+      </div>
+      <div class="mode-card" id="cardPreliminar">
+        <span class="mode-icon">🔏</span>
+        <h4>Preliminar / Anexos</h4>
+        <p>Misma protección que el informe final, pero marcado como borrador NO oficial.</p>
+        <ul>
+          <li>Marca de agua "PRELIMINAR · NO OFICIAL"</li>
+          <li>Timestamp automático de generación</li>
+          <li>Protección de 3 capas y paginación</li>
+          <li>Sin página de certificación</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mode-sep"><span>o simplemente</span></div>
+
+    <!-- MODO EXCLUSIVO: SOLO APLANAR (carril rápido, sin configuración) -->
+    <div class="flatten-card" id="cardAplanar">
+      <span class="mode-icon">🖨️</span>
+      <div class="flatten-card-body">
+        <h4>Solo aplanar (como escaneado)</h4>
+        <p>Convierte el PDF en imágenes, como si lo hubieras escaneado. Sin marca de agua, sin numeración, sin nada que configurar.</p>
+      </div>
+      <span class="flatten-card-cta">Aplanar ahora →</span>
+    </div>
+
+    <div class="step-nav end">
+      <button class="btn" id="btnStep1Next">Siguiente →</button>
+    </div>
+  </section>
+
+  <!-- ===== STEP 2: CONFIGURACIÓN ===== -->
+  <section id="step2" class="step-panel hidden">
+    <p class="step-title">Configura las opciones de procesamiento</p>
+    <p class="step-subtitle" id="step2Subtitle"></p>
+
+    <!-- BÁSICO -->
+    <div class="config-section" id="sectionBasicConfig">
+      <div class="section-head">⚙ Opciones básicas</div>
+
+      <div id="rowReportNumber" class="field-row">
+        <label for="reportNumber">Número de informe</label>
+        <input type="text" id="reportNumber" placeholder="Ej: EA2601-036-0012" autocomplete="off" />
+      </div>
+
+      <div id="rowFechaEmision" class="field-row">
+        <label for="fechaEmision">Fecha de emisión del informe</label>
+        <input type="date" id="fechaEmision" />
+        <small id="fechaEmisionLarga"></small>
+        <small>La fecha que lleva el informe, que no siempre es la de hoy: un informe
+        emitido el 10 puede entregarse el 25 tras la validación del cliente. El pie del
+        certificado conserva aparte la fecha en que se generó el archivo.</small>
+      </div>
+
+      <div id="rowCertificate">
+        <label class="toggle-row" for="includeCertificate">
+          <div>
+            <span class="toggle-label">Agregar página de certificado</span>
+            <small>Se inserta como pág. 2 — excluida de la numeración</small>
+          </div>
+          <input type="checkbox" id="includeCertificate" />
+        </label>
+      </div>
+
+      <label class="toggle-row" for="applyWatermark">
+        <div>
+          <span class="toggle-label">Aplicar marca de agua</span>
+          <small>Texto diagonal de protección de autoría</small>
+        </div>
+        <input type="checkbox" id="applyWatermark" />
+      </label>
+
+      <label class="toggle-row" for="applyPagination">
+        <div>
+          <span class="toggle-label">Agregar paginación</span>
+          <small>Pie de página con número de informe</small>
+        </div>
+        <input type="checkbox" id="applyPagination" />
+      </label>
+    </div>
+
+    <!-- AVANZADO (acordeón) -->
+    <div id="advancedToggle" class="advanced-toggle">
+      <span class="caret">▲</span>
+      <span>Opciones avanzadas</span>
+    </div>
+    <div id="advancedBody" class="advanced-body hidden">
+
+      <!-- Texto de marca de agua -->
+      <div id="rowTextOption" class="config-section">
+        <div class="section-head">✏ Texto de la marca de agua</div>
+        <div class="field-row">
+          <div class="radio-group">
+            <label>
+              <input type="radio" name="textOption" value="predefined" id="radioPredefined" />
+              Predefinido <em style="font-size:0.78rem;color:#888">(INFORME EJECUTIVA AMBIENTAL + N.º informe)</em>
+            </label>
+            <label>
+              <input type="radio" name="textOption" value="custom" id="radioCustom" />
+              Personalizado
+            </label>
+          </div>
+        </div>
+        <div class="grid-2" id="rowCustomText">
+          <div class="field-row">
+            <label for="customText1">Texto línea 1</label>
+            <input type="text" id="customText1" placeholder="INFORME PRELIMINAR -" />
+          </div>
+          <div class="field-row">
+            <label for="customText2">Texto línea 2</label>
+            <input type="text" id="customText2" placeholder="EJECUTIVA AMBIENTAL 2025" />
+          </div>
+        </div>
+      </div>
+
+      <hr class="advanced-divider">
+
+      <!-- Densidad y opacidad (si watermark) -->
+      <div id="rowDensityOpacity" class="config-section">
+        <div class="section-head">🎚 Densidad y opacidad</div>
+        <div class="grid-2">
+          <div class="field-row">
+            <label for="density">Densidad</label>
+            <select id="density">
+              <option value="baja">Baja (estándar)</option>
+              <option value="media" selected>Media (recomendada)</option>
+              <option value="alta">Alta (máxima protección)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="opacity">Opacidad</label>
+            <select id="opacity">
+              <option value="0.15">Muy sutil (15%)</option>
+              <option value="0.20">Equilibrada (20%)</option>
+              <option value="0.25" selected>Visible (25%)</option>
+              <option value="0.30">Notable (30%)</option>
+              <option value="0.35">Alta (35%)</option>
+              <option value="0.45">Muy visible (45%)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <hr class="advanced-divider" id="dividerDensity">
+
+      <!-- Extras solo Preliminar (timestamp) -->
+      <div id="rowMarcaExtras" class="config-section">
+        <div class="section-head">🕒 Opciones adicionales</div>
+        <label class="toggle-row" for="addTimestamp">
+          <div>
+            <span class="toggle-label">Incluir timestamp automático</span>
+            <small>Agrega fecha y hora de generación al texto de la marca de agua</small>
+          </div>
+          <input type="checkbox" id="addTimestamp" />
+        </label>
+      </div>
+
+      <hr class="advanced-divider">
+
+      <!-- Aplanamiento -->
+      <div class="config-section">
+        <div class="section-head">🔒 Aplanamiento (anti-edición)</div>
+        <label class="toggle-row" for="flattenDoc">
+          <div>
+            <span class="toggle-label">Aplanar documento (rasterizar con pdf.js)</span>
+            <small>Fusiona la marca de agua con el contenido y marca el archivo como sólo imprimible (lo respetan Acrobat y la mayoría de visores)</small>
+          </div>
+          <input type="checkbox" id="flattenDoc" />
+        </label>
+        <div id="rowFlattenOptions" class="grid-2" style="margin-top:10px">
+          <div class="field-row">
+            <label for="flattenScale">Resolución de imagen</label>
+            <select id="flattenScale">
+              <option value="2">Media (144 DPI – archivo ligero)</option>
+              <option value="2.5">Alta (180 DPI – equilibrado)</option>
+              <option value="3" selected>Muy alta (216 DPI – máxima nitidez)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="flattenQuality">Compresión JPEG</label>
+            <select id="flattenQuality">
+              <option value="0.70">Alta compresión (70% – más ligero)</option>
+              <option value="0.80">Media (80% – equilibrado)</option>
+              <option value="0.92" selected>Baja (92% – mejor calidad)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /advancedBody -->
+
+    <div class="step-nav">
+      <button class="btn btn-secondary" id="btnStep2Back">← Atrás</button>
+      <button class="btn" id="btnStep2Next">Siguiente →</button>
+    </div>
+  </section>
+
+  <!-- ===== STEP 3: ARCHIVOS ===== -->
+  <section id="step3" class="step-panel hidden">
+    <p class="step-title" id="step3Title">Selecciona los archivos PDF</p>
+    <p class="step-subtitle" id="step3Subtitle">Puedes procesar múltiples PDFs a la vez con la misma configuración.</p>
+
+    <!-- Panel exclusivo del modo aplanar -->
+    <div id="aplanarPanel" class="aplanar-panel hidden">
+      <div class="aplanar-info">
+        🖨️ <b>Modo aplanado</b> — cada PDF se convierte en imágenes, como si lo hubieras escaneado.
+        Además se bloquea con permisos de sólo impresión: Acrobat y los visores que respetan
+        permisos no dejan editarlo, copiarlo ni pasarle OCR. Es un freno, no una garantía:
+        un programa que ignore los permisos, o una reimpresión, puede reconocer el texto.
+        Sin marca de agua ni numeración.
+      </div>
+      <div class="field-row">
+        <label for="aplanarQuality">Calidad (opcional)</label>
+        <select id="aplanarQuality">
+          <option value="media">Ligera — archivos más pequeños (144 DPI)</option>
+          <option value="alta" selected>Estándar — recomendada (180 DPI)</option>
+          <option value="maxima">Máxima nitidez — archivos más pesados (216 DPI)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="validationMsg" class="validation-msg hidden"></div>
+
+    <div id="dropZone" class="drop-zone">
+      <p>Arrastra aquí tus PDFs o</p>
+      <button class="btn" id="btnSelectFiles" type="button">Seleccionar archivos</button>
+      <input id="fileInput" class="file-input" type="file" accept=".pdf" multiple />
+      <p class="hint">Se aceptan múltiples archivos PDF</p>
+    </div>
+
+    <div id="fileList" class="file-list"></div>
+
+    <div class="step-nav">
+      <button class="btn btn-secondary" id="btnStep3Back">← Atrás</button>
+      <button class="btn" id="btnProcess" disabled>Procesar</button>
+    </div>
+  </section>
+
+  <!-- ===== STEP 4: PROCESO / RESULTADOS ===== -->
+  <section id="step4" class="step-panel hidden">
+
+    <!-- Processing -->
+    <div id="processingArea" class="process-area">
+      <div class="spinner"></div>
+      <p class="process-title" id="processingTitle">Procesando documentos...</p>
+      <p class="process-note" id="processingNote">Aplicando marca de agua...</p>
+    </div>
+
+    <!-- Results -->
+    <div id="resultArea" class="hidden">
+      <div class="process-area">
+        <div class="success-icon">
+          <svg viewBox="0 0 24 24"><path d="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"/></svg>
+        </div>
+        <p class="process-title" style="color:#00a043">¡Documentos procesados correctamente!</p>
+      </div>
+      <div id="resultsList"></div>
+      <div class="step-nav">
+        <button class="btn btn-secondary" id="btnNewConfig">Nueva configuración</button>
+        <button class="btn btn-ghost" id="btnMoreFiles">Procesar más archivos</button>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div id="errorArea" class="hidden">
+      <div class="error-panel">
+        <h4>Error al procesar</h4>
+        <p id="errorMsg">Hubo un problema. Intenta con otro PDF.</p>
+      </div>
+      <div class="step-nav">
+        <button class="btn btn-secondary" id="btnErrorBack">← Atrás</button>
+      </div>
+    </div>
+
+  </section>
+
+</div><!-- /container -->
+
+<script src="/marca/vendor/pdf-lib-1.17.1/pdf-lib.min.js"></script>
+<script src="/marca/vendor/qrcode-generator-1.4.4/qrcode.min.js"></script>
+<script src="/marca/vendor/pdfjs-3.11.174/pdf.min.js"></script>
+<script src="/marca/vendor/supabase-js-2.120.0/supabase.js"></script>
+<script src="/marca/config.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

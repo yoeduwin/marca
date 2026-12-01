@@ -105,7 +105,7 @@ verificaciones as (
              then 'Vuelve a ejecutar supabase/acceso_documentos.sql: la vinculación todavía acepta enlaces fuera de Drive (ver fila 25).'
            when not hay_fecha_emision
              then 'Ejecuta supabase/fecha_emision.sql para poder capturar la fecha del informe (ver fila 27).'
-           else 'Nada pendiente en la base. Revisa que index.html y verificar.html estén publicados.'
+           else 'Nada pendiente en la base. Revisa que el panel y el verificador estén publicados.'
          end as detalle
   from estado_migraciones
 

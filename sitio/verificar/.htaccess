@@ -1,0 +1,48 @@
+# =========================================================================
+# MARCA — Verificador público  (https://www.ejecutivambiental.com/verificar/)
+# =========================================================================
+# Este archivo lo instala el despliegue: los cambios hechos a mano en cPanel
+# se pierden en el siguiente despliegue. Edítalo en el repositorio.
+
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /marca/404.html
+ErrorDocument 503 /marca/mantenimiento.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Siempre por HTTPS (conserva el ?documento= del QR).
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  # Modo mantenimiento: se activa creando el archivo vacío
+  # .marca-mantenimiento en la carpeta pública del dominio, y se desactiva
+  # borrándolo. Ver MIGRACION_CPANEL.md.
+  RewriteCond %{DOCUMENT_ROOT}/.marca-mantenimiento -f
+  RewriteRule ^ - [R=503,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Sólo se ejecuta código de este mismo sitio y sólo se conversa con Supabase.
+  # Si cambias de proyecto de Supabase, cambia aquí también su dirección.
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://zwllvbmiyzblahtxizbk.supabase.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
+  Header always set X-Frame-Options "DENY"
+  # HSTS: quita el «#» de la línea siguiente cuando TODO www.ejecutivambiental.com
+  # funcione por HTTPS. A partir de entonces los navegadores ya no aceptan HTTP
+  # en el dominio durante un año, así que actívalo sólo con el SSL confirmado.
+  # Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  # El identificador del QR funciona como credencial: nunca debe viajar a otro
+  # sitio (p. ej. a Drive al pulsar «Ver informe»).
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  # Las consultas no deben aparecer en buscadores.
+  Header always set X-Robots-Tag "noindex, nofollow"
+  # Siempre la versión más reciente de la página (revalida con el servidor).
+  <FilesMatch "\.(html|js|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

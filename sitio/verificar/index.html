@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Verificación de Autenticidad — Ejecutiva Ambiental</title>
+  <link rel="stylesheet" href="/marca/marca.css">
+  <link rel="stylesheet" href="verificar.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <div class="seal">EA</div>
+      <h1>EJECUTIVA AMBIENTAL</h1>
+      <div class="sub">Verificación de Autenticidad</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Verifica un informe</h2></div>
+      <div class="card-body">
+        <div class="search">
+          <input type="text" id="folioInput" placeholder="Número de folio (ej. EA2601-036-0012)" autocomplete="off" />
+          <button class="btn" id="btnSearch" type="button">Verificar</button>
+        </div>
+        <div class="result" id="result"></div>
+        <div class="filecheck" id="filecheck">
+          <div class="label">Verificación del archivo (opcional)</div>
+          <div class="drop" id="drop">
+            Arrastra aquí el <b>PDF</b> que recibiste o <b>haz clic para elegirlo</b>.
+            <input type="file" id="fileInput" accept="application/pdf" style="display:none" />
+            <div class="hint">El archivo NO se sube a ningún servidor: la huella se calcula en tu propio dispositivo.</div>
+          </div>
+          <div id="fileResult"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      Solución en Ingeniería Ejecutiva Ambiental, S.A. de C.V.<br>
+      Tel. 222 941 7295 · <a href="https://www.ejecutivambiental.com">www.ejecutivambiental.com</a>
+    </div>
+  </div>
+
+  <script src="/marca/vendor/supabase-js-2.120.0/supabase.js"></script>
+  <script src="/marca/config.js"></script>
+  <script src="verificar.js"></script>
+</body>
+</html>
