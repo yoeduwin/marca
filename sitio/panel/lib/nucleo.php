@@ -198,7 +198,7 @@ function validar_nombre($s) {
 
 function validar_contrasena($s) {
     $s = (string) $s;
-    if (mb_strlen($s) < 10) throw new InvalidArgumentException('La contraseña debe tener al menos 10 caracteres.');
+    if (mb_strlen($s) < 7) throw new InvalidArgumentException('La contraseña debe tener al menos 7 caracteres.');
     if (strlen($s) > 200) throw new InvalidArgumentException('La contraseña es demasiado larga.');
     return $s;
 }
