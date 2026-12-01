@@ -463,3 +463,4 @@ body {
 .tools-link:disabled { color: #9aa69c; cursor: default; }
 .tools-msg { margin-top: 10px; font-size: .8rem; color: #b12a1c; min-height: 1em; }
 .tools-msg.ok { color: #00812f; }
+.tools-aplanar { display: grid; gap: 8px; margin-bottom: 14px; }

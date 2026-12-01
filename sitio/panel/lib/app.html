@@ -139,7 +139,7 @@
       <span class="mode-icon">🧰</span>
       <div class="flatten-card-body">
         <h4>Herramientas PDF</h4>
-        <p>Unir archivos, eliminar, reordenar o rotar páginas, extraer páginas o dividir un PDF. Sin marca de agua ni aplanado.</p>
+        <p>Unir archivos, eliminar, reordenar o rotar páginas, extraer páginas o dividir un PDF. Aplanado opcional al descargar.</p>
       </div>
       <span class="flatten-card-cta">Abrir →</span>
     </div>
@@ -397,6 +397,22 @@
       </div>
       <p class="tools-ayuda">Arrastra las miniaturas (o usa ← →) para cambiar el orden. Marca las casillas para trabajar con varias páginas a la vez.</p>
       <div id="toolsGrid" class="tools-grid"></div>
+      <div class="tools-aplanar">
+        <label class="toggle-row" for="tAplanar">
+          <div>
+            <span class="toggle-label">Aplanar al descargar</span>
+            <small>Convierte cada página en imagen, como si se hubiera escaneado (calidad estándar, 180 DPI).</small>
+          </div>
+          <input type="checkbox" id="tAplanar" />
+        </label>
+        <label class="toggle-row hidden" for="tBloquear" id="rowTBloquear">
+          <div>
+            <span class="toggle-label">Bloquear: sólo se puede imprimir</span>
+            <small>Acrobat y los visores que respetan permisos no dejan editarlo, copiarlo ni pasarle OCR.</small>
+          </div>
+          <input type="checkbox" id="tBloquear" checked />
+        </label>
+      </div>
       <div class="tools-acciones">
         <div class="tools-accion">
           <button class="btn" id="tDescargar" type="button">Descargar PDF</button>

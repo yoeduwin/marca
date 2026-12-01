@@ -2,7 +2,8 @@
 // HERRAMIENTAS PDF — unir, eliminar, reordenar, rotar, extraer y dividir.
 // Todo ocurre en el navegador; los archivos no salen del equipo.
 // Usa del panel: PDFLib, pdfjsLib, archivoAPdfBytes, escHtml, state,
-// mostrarResultados, goToStep, renderStep4.
+// mostrarResultados, goToStep, renderStep4 y, para «Aplanar al descargar»,
+// flattenPDF, APLANAR_PRESETS, applyMetadata y saveLockedPdf.
 // =========================================================================
 (function () {
   var fuentes = [];   // { nombre, bytes: Uint8Array, protegido: bool }
@@ -136,6 +137,9 @@
   $('tBorrarSel').addEventListener('click', function () {
     paginas = paginas.filter(function (p) { return !p.sel; }); render();
   });
+  $('tAplanar').addEventListener('change', function () {
+    $('rowTBloquear').classList.toggle('hidden', !this.checked);
+  });
   $('tVaciar').addEventListener('click', function () { paginas = []; fuentes = []; msg(''); render(); });
 
   // ---------------------------------------------------------- salida
@@ -174,6 +178,16 @@
       for (var i = 0; i < grupos.length; i++) {
         $('processingNote').textContent = grupos[i].nombre;
         var bytes = await construir(grupos[i].paginas);
+        if ($('tAplanar').checked) {
+          // Mismo motor y calidad estándar que el modo «Solo aplanar».
+          var nombre = grupos[i].nombre;
+          var plano = await flattenPDF(bytes, {
+            scale: APLANAR_PRESETS.alta.scale, quality: APLANAR_PRESETS.alta.quality,
+            onProgress: function (a, t) { $('processingNote').textContent = 'Aplanando «' + nombre + '» – pág. ' + a + ' de ' + t + '...'; }
+          });
+          applyMetadata(plano, 'aplanar', '');
+          bytes = $('tBloquear').checked ? await saveLockedPdf(plano) : await plano.save();
+        }
         var blob = new Blob([bytes], { type: 'application/pdf' });
         var url = URL.createObjectURL(blob);
         state.blobURLs.push(url);
