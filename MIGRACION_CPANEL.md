@@ -147,7 +147,8 @@ Sólo cuando el paso 5 esté completo:
   el `#` de la línea `Strict-Transport-Security` en
   `sitio/verificar/.htaccess` y `sitio/panel/.htaccess.plantilla`, y vuelve a
   desplegar.
-- **Proyecto de Supabase en pausa.** Ver el análisis al final.
+- **Proyecto de Supabase en pausa.** Cubierto por la automatización existente
+  (ver el análisis al final).
 
 ---
 
@@ -223,22 +224,12 @@ precisamente ser confiable ante autoridades, es más riesgo que beneficio.
 
 En el **plan gratuito**, Supabase pausa el proyecto tras unos 7 días sin
 actividad. Mientras está pausado **ningún QR verifica**, hasta que alguien lo
-reactive a mano. Con uso diario no pasa, pero sí puede pasar en vacaciones
-(diciembre, Semana Santa).
+reactive a mano.
 
-- **Solución segura:** plan **Pro** (unos US$25 al mes; confirma el precio
-  vigente). No se pausa e incluye respaldos diarios.
-- **Mitigación en el plan gratuito:** una tarea programada en cPanel →
-  **Cron Jobs**, una vez al día, que consulta la base:
-
-  ```bash
-  curl -s -o /dev/null -X POST "https://zwllvbmiyzblahtxizbk.supabase.co/rest/v1/rpc/buscar_folio" -H "apikey: sb_publishable_eMm-wi8-v4zx0LEa3rzlSw_KAnWXca8" -H "Content-Type: application/json" -d '{"p_folio":"MANTENER-ACTIVO"}'
-  ```
-
-  Usa sólo la llave publicable y la función pública de búsqueda, así que no
-  expone nada. Reduce el riesgo, pero Supabase no garantiza que cuente como
-  actividad. Si la verificación es crítica para el negocio, la opción segura
-  es el plan Pro.
+**Ya cubierto:** Ejecutiva Ambiental tiene una automatización que consulta el
+proyecto periódicamente para mantenerlo activo. Si esa automatización se
+apaga o cambia, el riesgo vuelve. La alternativa sin mantenimiento es el plan
+**Pro**: no se pausa e incluye respaldos diarios.
 
 - **Respaldos:** en el plan gratuito no hay respaldos descargables. Al menos
   una vez al mes exporta las tablas desde Supabase → Table Editor → Export
