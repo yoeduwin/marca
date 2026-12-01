@@ -68,7 +68,7 @@
           actualizar({ activo: activar }, activar ? 'Usuario activado.' : 'Usuario desactivado: ya no puede entrar.');
         });
         fila.querySelector('.u-pass').addEventListener('click', function () {
-          var p = window.prompt('Nueva contraseña para «' + usuario + '» (mínimo 10 caracteres). Compártela con la persona por un medio seguro.');
+          var p = window.prompt('Nueva contraseña para «' + usuario + '» (mínimo 7 caracteres). Compártela con la persona por un medio seguro.');
           if (p) actualizar({ contrasena: p }, 'Contraseña cambiada. Sus sesiones abiertas se cerraron.');
         });
       });

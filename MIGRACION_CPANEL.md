@@ -79,7 +79,7 @@ una *clave de instalación*. Está en cPanel → **File Manager** →
 borra solo.
 
 **Dar acceso a alguien.** En el panel, **Usuarios** → *Agregar usuario*:
-nombre, usuario y una contraseña de al menos 10 caracteres. Rol *Usuario*
+nombre, correo (o usuario) y una contraseña de al menos 7 caracteres. Rol *Usuario*
 para quien sólo trabaja; *Administrador* para quien también gestiona
 usuarios.
 
