@@ -6,7 +6,7 @@ empresa y sin tocarlo:
 | Dirección | Qué es |
 |---|---|
 | `https://www.ejecutivambiental.com/verificar/` | Verificador público (a donde apunta el QR) |
-| `https://www.ejecutivambiental.com/panel/` | Panel de operadores (contraseña del servidor + sesión de Supabase) |
+| `https://www.ejecutivambiental.com/panel/` | Panel (inicio de sesión propio de MARCA) |
 | `https://www.ejecutivambiental.com/marca/` | Recursos compartidos: configuración, librerías, fuente |
 
 La base de datos y las cuentas siguen en Supabase: cPanel sólo sirve archivos.
@@ -59,27 +59,40 @@ En el proyecto `ejecutiva-verificacion`:
    - Prueba «¿Olvidaste tu contraseña?» y revisa que el correo llegue y no
      caiga en spam.
 
-## 3. Contraseña del panel
+## 3. Acceso al panel (usuarios propios de MARCA)
 
-El panel lleva una segunda cerradura antes del inicio de sesión de Supabase:
-el navegador pide un usuario y una contraseña del servidor. Funciona igual en
-la oficina y fuera de ella. El despliegue **se detiene si esta contraseña no
-existe**, para no publicar el panel sin ella.
+El panel tiene su propio inicio de sesión, independiente de Supabase. Sin
+sesión sólo se ve la pantalla de acceso; el panel completo (marca de agua,
+aplanado y certificados) se entrega únicamente a usuarios activos.
 
-1. cPanel → **File Manager** → dentro de `public_html`, crea la carpeta vacía
-   `panel`.
-2. cPanel → **Directory Privacy** → navega a `public_html/panel` → **Edit**:
-   - marca **Password protect this directory**, escribe como nombre
-     `Panel MARCA` y guarda;
-   - en **Create User**, crea un usuario (p. ej. `oficina`) con una contraseña
-     larga. Puede ser uno compartido o uno por persona.
+- Los usuarios se guardan en `~/marca-datos/usuarios.json`, **fuera de
+  `public_html`**, con las contraseñas cifradas (hash). El despliegue nunca
+  toca esa carpeta, y los respaldos de cPanel la incluyen.
+- Tras 5 intentos fallidos el usuario queda bloqueado 15 minutos.
+- La sesión caduca tras 8 horas sin uso.
 
-Para quitar el acceso a alguien, borra su usuario en esa misma pantalla. No
-hace falta volver a desplegar.
+**Primer administrador (una sola vez).** Al abrir
+`https://www.ejecutivambiental.com/panel/` por primera vez, la pantalla pide
+una *clave de instalación*. Está en cPanel → **File Manager** →
+`marca-datos/clave-instalacion.txt` (en la carpeta de la cuenta, fuera de
+`public_html`). Con ella creas tu usuario administrador; después el archivo se
+borra solo.
 
-Esta cerradura esconde el panel y frena ataques automáticos contra el inicio
-de sesión. La seguridad de los datos sigue estando en Supabase (RLS, roles y
-funciones), que no cambia.
+**Dar acceso a alguien.** En el panel, **Usuarios** → *Agregar usuario*:
+nombre, usuario y una contraseña de al menos 10 caracteres. Rol *Usuario*
+para quien sólo trabaja; *Administrador* para quien también gestiona
+usuarios.
+
+**Quitar el acceso.** **Usuarios** → *Desactivar*. Su sesión abierta se cierra
+en ese momento.
+
+**Olvidó su contraseña.** Un administrador le asigna una nueva en
+**Usuarios** → *Nueva contraseña*. Cada quien puede cambiar la suya en
+**Mi contraseña**.
+
+**Certificados con QR.** Registrar el folio en la base de verificación sigue
+pidiendo, dentro del panel, la *sesión de folios* (cuenta de Supabase) de
+quien emite. La marca de agua y el aplanado no la necesitan.
 
 ## 4. Publicar desde GitHub con Git Version Control
 
@@ -100,8 +113,6 @@ El despliegue ejecuta `despliegue/desplegar.sh` (indicado en `.cpanel.yml`) y:
   sitio de la empresa no se toca;
 - se niega a sobrescribir una carpeta con esos nombres que no sea de MARCA;
 - reemplaza cada carpeta de una sola vez, así que nadie ve una copia a medias;
-- instala el `.htaccess` del panel con la ruta real del archivo de
-  contraseñas.
 
 Si `www.ejecutivambiental.com` no usa `public_html` (por ejemplo, porque es un
 dominio adicional), cambia `DEPLOYPATH` en `.cpanel.yml` por la «Document
@@ -112,8 +123,8 @@ Root» que muestra cPanel → **Domains**.
 1. `https://www.ejecutivambiental.com/verificar/?folio=<un folio real>` muestra
    «Documento auténtico».
 2. `http://…/verificar/` (sin la s) redirige a `https://`.
-3. `https://www.ejecutivambiental.com/panel/` pide la contraseña del servidor
-   y después permite iniciar sesión.
+3. `https://www.ejecutivambiental.com/panel/` muestra la pantalla de acceso
+   de Ejecutiva Ambiental y, con un usuario activo, abre el panel.
 4. Genera un documento de prueba con certificado y escanea su QR con el
    celular: debe abrir `www.ejecutivambiental.com/verificar/?documento=…`.
 5. Repite la prueba de corrección del README («Prueba después de actualizar»).

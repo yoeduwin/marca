@@ -12,9 +12,9 @@
 # Antes de cambiar cualquier cosa comprueba que:
 #   · la carpeta destino existe;
 #   · ninguna de las tres carpetas pertenece a otra cosa (si existe, debe
-#     llevar la marca .marca-desplegado o estar vacía);
-#   · existe el archivo de contraseñas del panel (cPanel → Privacidad del
-#     directorio). Sin él el panel quedaría inaccesible, así que se detiene.
+#     llevar la marca .marca-desplegado o estar vacía).
+# Los usuarios del panel viven en ~/marca-datos/ (fuera de public_html) y el
+# despliegue nunca los toca.
 # Si algo falla, el sitio publicado se queda como estaba.
 set -euo pipefail
 
@@ -32,18 +32,6 @@ for c in "${CARPETAS[@]}"; do
   [ -d "$ORIGEN/$c" ] || fallar "falta $ORIGEN/$c en el repositorio."
 done
 
-# Archivo de contraseñas que crea cPanel → Privacidad del directorio para
-# <carpeta pública>/panel. cPanel lo guarda en ~/.htpasswds/<ruta>/passwd.
-RELATIVA="${DESTINO#"$HOME"/}"
-[ "$RELATIVA" != "$DESTINO" ] || fallar "el destino debe estar dentro de $HOME."
-PASSWD="$HOME/.htpasswds/$RELATIVA/panel/passwd"
-if [ ! -s "$PASSWD" ]; then
-  fallar "no existe $PASSWD.
-  Crea primero la carpeta $DESTINO/panel (vacía) y, en cPanel → Privacidad
-  del directorio → $RELATIVA/panel, activa la protección y crea al menos un
-  usuario. Después vuelve a desplegar. Ver MIGRACION_CPANEL.md, paso 3."
-fi
-
 for c in "${CARPETAS[@]}"; do
   if [ -e "$DESTINO/$c" ] && [ ! -e "$DESTINO/$c/$MARCADOR" ]; then
     otros="$(find "$DESTINO/$c" -mindepth 1 -maxdepth 1 ! -name .htaccess -print -quit)"
@@ -60,8 +48,7 @@ for c in "${CARPETAS[@]}"; do
   cp -R "$ORIGEN/$c" "$nueva"
 
   if [ "$c" = panel ]; then
-    sed "s#__PASSWD__#$PASSWD#" "$nueva/.htaccess.plantilla" > "$nueva/.htaccess"
-    rm -f "$nueva/.htaccess.plantilla"
+    mv "$nueva/.htaccess.plantilla" "$nueva/.htaccess"
   fi
 
   date -u +"%Y-%m-%dT%H:%M:%SZ" > "$nueva/$MARCADOR"

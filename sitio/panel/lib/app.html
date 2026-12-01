@@ -17,11 +17,53 @@
     <p>Ejecutiva Ambiental · Seguridad e Higiene</p>
   </div>
 
+  <!-- SESIÓN DEL PANEL (usuarios propios de MARCA) -->
+  <div class="sesion-bar">
+    <span class="sesion-quien">👤 <b id="sesionNombre">…</b> <span id="sesionRol" class="sesion-rol"></span></span>
+    <span class="sesion-acciones">
+      <button class="btn-mini ghost hidden" id="btnUsuarios" type="button">Usuarios</button>
+      <button class="btn-mini ghost" id="btnMiCuenta" type="button">Mi contraseña</button>
+      <button class="btn-mini ghost" id="btnSalir" type="button">Salir</button>
+    </span>
+  </div>
+
+  <!-- MI CONTRASEÑA -->
+  <div class="cuenta-panel hidden" id="miCuentaPanel">
+    <h3>Cambiar mi contraseña</h3>
+    <form id="formMiPass" class="cuenta-form" novalidate>
+      <input type="text" autocomplete="username" id="miUsuarioOculto" class="hidden" />
+      <input type="password" id="miActual" placeholder="Contraseña actual" autocomplete="current-password" />
+      <input type="password" id="miNueva" placeholder="Nueva (mínimo 10 caracteres)" autocomplete="new-password" />
+      <button class="btn-mini" type="submit">Guardar</button>
+    </form>
+    <p class="cuenta-msg" id="msgMiPass" role="status"></p>
+  </div>
+
+  <!-- USUARIOS (sólo administradores) -->
+  <div class="cuenta-panel hidden" id="usuariosPanel">
+    <h3>Usuarios del panel</h3>
+    <p class="cuenta-nota">Quién puede entrar a MARCA (marca de agua, aplanado y certificados). Emitir
+    certificados con QR verificable requiere además la sesión de folios de abajo.</p>
+    <div id="usuariosLista" class="usuarios-lista"></div>
+    <h4>Agregar usuario</h4>
+    <form id="formNuevoUsuario" class="cuenta-form" novalidate>
+      <input type="text" id="nuNombre" placeholder="Nombre" autocomplete="off" />
+      <input type="text" id="nuUsuario" placeholder="usuario (p. ej. laura)" autocomplete="off" autocapitalize="none" spellcheck="false" />
+      <input type="password" id="nuContrasena" placeholder="Contraseña (mín. 10)" autocomplete="new-password" />
+      <select id="nuRol" aria-label="Rol">
+        <option value="usuario">Usuario</option>
+        <option value="administrador">Administrador</option>
+      </select>
+      <button class="btn-mini" type="submit">Agregar</button>
+    </form>
+    <p class="cuenta-msg" id="msgUsuarios" role="status"></p>
+  </div>
+
   <!-- AUTH BAR (registro de folios para verificación) -->
   <div class="auth-bar" id="authBar">
     <div class="auth-info">
       <span class="auth-dot" id="authDot"></span>
-      <span id="authInfoText">Verificación de folios: sin sesión</span>
+      <span id="authInfoText">Sesión de folios (certificados con QR)</span>
     </div>
     <div class="auth-actions" id="authActions">
       <input type="email" id="authEmail" placeholder="correo" autocomplete="username" />
@@ -88,7 +130,7 @@
       <span class="mode-icon">🖨️</span>
       <div class="flatten-card-body">
         <h4>Solo aplanar (como escaneado)</h4>
-        <p>Convierte el PDF en imágenes, como si lo hubieras escaneado. Sin marca de agua, sin numeración, sin nada que configurar.</p>
+        <p>Cualquier documento o foto, convertido en imagen como si lo hubieras escaneado. Marca de agua libre, bloqueo y unión de archivos opcionales.</p>
       </div>
       <span class="flatten-card-cta">Aplanar ahora →</span>
     </div>
@@ -272,29 +314,48 @@
     <!-- Panel exclusivo del modo aplanar -->
     <div id="aplanarPanel" class="aplanar-panel hidden">
       <div class="aplanar-info">
-        🖨️ <b>Modo aplanado</b> — cada PDF se convierte en imágenes, como si lo hubieras escaneado.
-        Además se bloquea con permisos de sólo impresión: Acrobat y los visores que respetan
-        permisos no dejan editarlo, copiarlo ni pasarle OCR. Es un freno, no una garantía:
-        un programa que ignore los permisos, o una reimpresión, puede reconocer el texto.
-        Sin marca de agua ni numeración.
+        🖨️ <b>Modo aplanado</b> — para cualquier documento: informes, contratos, identificaciones,
+        comprobantes, fotos. Cada página se convierte en imagen, como si la hubieras escaneado.
       </div>
-      <div class="field-row">
-        <label for="aplanarQuality">Calidad (opcional)</label>
-        <select id="aplanarQuality">
-          <option value="media">Ligera — archivos más pequeños (144 DPI)</option>
-          <option value="alta" selected>Estándar — recomendada (180 DPI)</option>
-          <option value="maxima">Máxima nitidez — archivos más pesados (216 DPI)</option>
-        </select>
+      <div class="grid-2">
+        <div class="field-row">
+          <label for="aplanarQuality">Calidad</label>
+          <select id="aplanarQuality">
+            <option value="media">Ligera — archivos más pequeños (144 DPI)</option>
+            <option value="alta" selected>Estándar — recomendada (180 DPI)</option>
+            <option value="maxima">Máxima nitidez — archivos más pesados (216 DPI)</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label for="aplanarTexto">Marca de agua (opcional)</label>
+          <input type="text" id="aplanarTexto" maxlength="80" autocomplete="off"
+                 placeholder="Ej.: COPIA · SÓLO PARA TRÁMITE ANTE SEMARNAT" />
+        </div>
       </div>
+      <label class="toggle-row" for="aplanarBloquear">
+        <div>
+          <span class="toggle-label">Bloquear: sólo se puede imprimir</span>
+          <small>Acrobat y los visores que respetan permisos no dejan editarlo, copiarlo ni pasarle OCR.
+          Es un freno, no una garantía. Desactívalo si el documento se tiene que firmar o rellenar después.</small>
+        </div>
+        <input type="checkbox" id="aplanarBloquear" checked />
+      </label>
+      <label class="toggle-row" for="aplanarUnir" id="rowAplanarUnir">
+        <div>
+          <span class="toggle-label">Unir todo en un solo PDF</span>
+          <small>Junta los archivos en el orden de la lista (usa ↑ ↓ para acomodarlos).</small>
+        </div>
+        <input type="checkbox" id="aplanarUnir" />
+      </label>
     </div>
 
     <div id="validationMsg" class="validation-msg hidden"></div>
 
     <div id="dropZone" class="drop-zone">
-      <p>Arrastra aquí tus PDFs o</p>
+      <p id="dropZoneTxt">Arrastra aquí tus PDFs o</p>
       <button class="btn" id="btnSelectFiles" type="button">Seleccionar archivos</button>
       <input id="fileInput" class="file-input" type="file" accept=".pdf" multiple />
-      <p class="hint">Se aceptan múltiples archivos PDF</p>
+      <p class="hint">Se aceptan varios archivos a la vez</p>
     </div>
 
     <div id="fileList" class="file-list"></div>
@@ -351,5 +412,6 @@
 <script src="/marca/vendor/supabase-js-2.120.0/supabase.js"></script>
 <script src="/marca/config.js"></script>
 <script src="panel.js"></script>
+<script src="sesion.js"></script>
 </body>
 </html>

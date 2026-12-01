@@ -14,8 +14,9 @@ sitio/                    lo que se publica en la carpeta pública del dominio
     vendor/, fuentes/     librerías y fuente servidas desde el propio hosting
     404.html, mantenimiento.html
   verificar/              verificador público (index.html, .js, .css, .htaccess)
-  panel/                  panel de operadores (index.html, .js, .css,
-                          .htaccess.plantilla con la contraseña del servidor)
+  panel/                  panel: index.php (puerta con sesión), api.php (acceso
+                          y usuarios), lib/ (núcleo PHP y vistas, no públicas),
+                          panel.js/.css, sesion.js, acceso.js/.css
 despliegue/
   desplegar.sh            lo ejecuta cPanel al desplegar (vía .cpanel.yml)
   actualizar-vendor.sh    descarga y comprueba las librerías (sólo al actualizarlas)
@@ -39,7 +40,17 @@ El folio y la fecha de emisión se capturan a mano: el folio proviene del sistem
 
 Cuando se registra una corrección, Supabase reemplaza la versión vigente e inserta la nueva dentro de una sola transacción. Solo puede existir una versión activa por folio.
 
-## Roles
+## Acceso al panel
+
+El panel tiene inicio de sesión propio (PHP en el hosting, usuarios en
+`~/marca-datos/`, fuera de `public_html`). Los administradores dan de alta y
+desactivan usuarios desde el botón **Usuarios**. Detalle en
+[`MIGRACION_CPANEL.md`](MIGRACION_CPANEL.md), paso 3.
+
+## Roles de folios (Supabase)
+
+Para registrar certificados con QR, dentro del panel se usa además la sesión
+de folios de Supabase:
 
 - **Operador:** genera y registra documentos, consulta folios e historial.
 - **Administrador:** además puede anular folios, activar operadores y cambiar roles.
