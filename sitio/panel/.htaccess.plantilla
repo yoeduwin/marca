@@ -10,6 +10,11 @@ Options -Indexes
 DirectoryIndex index.html
 ErrorDocument 404 /marca/404.html
 ErrorDocument 503 /marca/mantenimiento.html
+# Sin esta línea, la respuesta «se requiere contraseña» (401) busca una página
+# de error que no existe; WordPress, en la raíz del sitio, se queda con la
+# petición y muestra su propio «no encontrado», así que el navegador nunca
+# llega a pedir la contraseña.
+ErrorDocument 401 default
 
 # Segunda cerradura, antes del inicio de sesión de Supabase: usuario y
 # contraseña del servidor. Los usuarios se crean en cPanel → «Privacidad del
