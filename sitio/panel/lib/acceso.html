@@ -18,8 +18,8 @@
       <p class="acceso-nota" id="accesoCargando">Cargando…</p>
 
       <form id="formEntrar" class="acceso-form hidden" novalidate>
-        <label for="usuario">Usuario</label>
-        <input type="text" id="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+        <label for="usuario">Correo o usuario</label>
+        <input type="text" id="usuario" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required />
         <label for="contrasena">Contraseña</label>
         <input type="password" id="contrasena" autocomplete="current-password" required />
         <p class="acceso-msg" id="msgEntrar" role="alert"></p>
@@ -34,7 +34,7 @@
         <small>Está en el archivo <code>marca-datos/clave-instalacion.txt</code> de tu cuenta de cPanel (Administrador de archivos, fuera de public_html).</small>
         <label for="nNombre">Nombre</label>
         <input type="text" id="nNombre" autocomplete="name" required />
-        <label for="nUsuario">Usuario</label>
+        <label for="nUsuario">Correo o usuario</label>
         <input type="text" id="nUsuario" autocomplete="username" autocapitalize="none" spellcheck="false" required />
         <label for="nContrasena">Contraseña (mínimo 10 caracteres)</label>
         <input type="password" id="nContrasena" autocomplete="new-password" required />
