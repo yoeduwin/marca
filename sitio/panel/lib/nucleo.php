@@ -181,8 +181,11 @@ function limpiar_fallos($usuario) {
 
 function validar_usuario($s) {
     $s = strtolower(trim((string) $s));
-    if (!preg_match('/^[a-z0-9._-]{3,32}$/', $s)) {
-        throw new InvalidArgumentException('El usuario debe tener de 3 a 32 caracteres: letras sin acentos, números, punto, guion o guion bajo.');
+    // Un nombre corto (laura, j.perez) o un correo (laura@ejecutivambiental.com).
+    $corto  = '/^[a-z0-9._-]{3,32}$/';
+    $correo = '/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/';
+    if (strlen($s) > 100 || (!preg_match($corto, $s) && !preg_match($correo, $s))) {
+        throw new InvalidArgumentException('Usa un correo (p. ej. laura@ejecutivambiental.com) o un nombre de 3 a 32 caracteres sin acentos ni espacios.');
     }
     return $s;
 }
