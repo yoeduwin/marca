@@ -69,7 +69,8 @@ aplanado y certificados) se entrega únicamente a usuarios activos.
   `public_html`**, con las contraseñas cifradas (hash). El despliegue nunca
   toca esa carpeta, y los respaldos de cPanel la incluyen.
 - Tras 5 intentos fallidos el usuario queda bloqueado 15 minutos.
-- La sesión caduca tras 8 horas sin uso.
+- La sesión dura 12 horas desde el último uso, aunque se cierre el
+  navegador. **Salir** la cierra en ese momento.
 
 **Primer administrador (una sola vez).** Al abrir
 `https://www.ejecutivambiental.com/panel/` por primera vez, la pantalla pide

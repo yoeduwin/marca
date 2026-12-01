@@ -10,7 +10,9 @@
 
 // public_html/panel/lib → la carpeta de la cuenta (un nivel arriba de public_html).
 define('MARCA_DATOS', dirname(__DIR__, 3) . '/marca-datos');
-define('MARCA_INACTIVIDAD', 8 * 3600);       // la sesión caduca tras 8 h sin uso
+// La sesión dura 12 h desde el último uso, aunque se cierre el navegador:
+// cubre una jornada sin volver a pedir la contraseña.
+define('MARCA_INACTIVIDAD', 12 * 3600);
 define('MARCA_MAX_FALLOS_USUARIO', 5);       // intentos fallidos por usuario…
 define('MARCA_MAX_FALLOS_IP', 20);           // …y por dirección IP…
 define('MARCA_VENTANA_FALLOS', 15 * 60);     // …dentro de 15 minutos
@@ -96,26 +98,38 @@ function es_https() {
         || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
 }
 
+function opciones_cookie($expira) {
+    return array('expires' => $expira, 'path' => '/panel/', 'secure' => es_https(),
+                 'httponly' => true, 'samesite' => 'Strict');
+}
+
 function iniciar_sesion() {
     if (session_status() === PHP_SESSION_ACTIVE) return;
+    // Sesiones en la carpeta privada del panel: la limpieza automática del
+    // hosting (unos 24 min por defecto) no las borra antes de las 12 h.
+    $dir = datos_dir() . '/sesiones';
+    if (!is_dir($dir)) @mkdir($dir, 0700, true);
+    if (is_dir($dir) && is_writable($dir)) session_save_path($dir);
+    ini_set('session.gc_maxlifetime', (string) MARCA_INACTIVIDAD);
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     session_name('MARCA_PANEL');
     session_set_cookie_params(array(
-        'lifetime' => 0, 'path' => '/panel/', 'secure' => es_https(),
+        'lifetime' => MARCA_INACTIVIDAD, 'path' => '/panel/', 'secure' => es_https(),
         'httponly' => true, 'samesite' => 'Strict',
     ));
     session_start();
 }
 
+/** Renueva la caducidad de la cookie: cuenta desde el último uso. */
+function renovar_cookie() {
+    setcookie(session_name(), session_id(), opciones_cookie(time() + MARCA_INACTIVIDAD));
+}
+
 function cerrar_sesion() {
     iniciar_sesion();
     $_SESSION = array();
-    $p = session_get_cookie_params();
-    setcookie(session_name(), '', array(
-        'expires' => time() - 3600, 'path' => $p['path'], 'secure' => $p['secure'],
-        'httponly' => true, 'samesite' => 'Strict',
-    ));
+    setcookie(session_name(), '', opciones_cookie(time() - 3600));
     session_destroy();
 }
 
@@ -128,7 +142,8 @@ function usuario_actual() {
         if ($u['usuario'] !== $_SESSION['u']) continue;
         // Desactivado, o su contraseña cambió desde otra sesión: fuera.
         if (empty($u['activo']) || !hash_equals((string) $u['sello'], (string) ($_SESSION['s'] ?? ''))) break;
-        $_SESSION['t'] = time();
+        // Renovar como mucho una vez por minuto, no en cada petición.
+        if (time() - (int) $_SESSION['t'] > 60) { $_SESSION['t'] = time(); renovar_cookie(); }
         return $u;
     }
     cerrar_sesion();
