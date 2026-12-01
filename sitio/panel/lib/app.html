@@ -112,11 +112,11 @@
       </div>
       <div class="mode-card" id="cardPreliminar">
         <span class="mode-icon">🔏</span>
-        <h4>Preliminar / Anexos</h4>
-        <p>Misma protección que el informe final, pero marcado como borrador NO oficial.</p>
+        <h4>Documento con marca de agua</h4>
+        <p>Para cualquier documento: preliminares, copias, anexos, documentos confidenciales o para un trámite.</p>
         <ul>
-          <li>Marca de agua "PRELIMINAR · NO OFICIAL"</li>
-          <li>Timestamp automático de generación</li>
+          <li>Texto a elegir: PRELIMINAR, COPIA, CONFIDENCIAL… o el tuyo</li>
+          <li>Fecha y hora de generación opcional</li>
           <li>Protección de 3 capas y paginación</li>
           <li>Sin página de certificación</li>
         </ul>
@@ -135,6 +135,15 @@
       <span class="flatten-card-cta">Aplanar ahora →</span>
     </div>
 
+    <div class="flatten-card" id="cardHerramientas">
+      <span class="mode-icon">🧰</span>
+      <div class="flatten-card-body">
+        <h4>Herramientas PDF</h4>
+        <p>Unir archivos, eliminar, reordenar o rotar páginas, extraer páginas o dividir un PDF. Sin marca de agua ni aplanado.</p>
+      </div>
+      <span class="flatten-card-cta">Abrir →</span>
+    </div>
+
     <div class="step-nav end">
       <button class="btn" id="btnStep1Next">Siguiente →</button>
     </div>
@@ -149,8 +158,24 @@
     <div class="config-section" id="sectionBasicConfig">
       <div class="section-head">⚙ Opciones básicas</div>
 
+      <div id="rowWmPreset" class="field-row">
+        <label for="wmPreset">Texto de la marca de agua</label>
+        <select id="wmPreset">
+          <option value="PRELIMINAR · NO OFICIAL">PRELIMINAR · NO OFICIAL</option>
+          <option value="BORRADOR">BORRADOR</option>
+          <option value="COPIA">COPIA</option>
+          <option value="COPIA CONTROLADA">COPIA CONTROLADA</option>
+          <option value="CONFIDENCIAL">CONFIDENCIAL</option>
+          <option value="ANEXO">ANEXO</option>
+          <option value="SÓLO PARA TRÁMITE">SÓLO PARA TRÁMITE</option>
+          <option value="custom">Personalizado…</option>
+        </select>
+        <input type="text" id="wmCustom" maxlength="80" autocomplete="off"
+               placeholder="Ej.: SÓLO PARA TRÁMITE ANTE SEMARNAT" />
+      </div>
+
       <div id="rowReportNumber" class="field-row">
-        <label for="reportNumber">Número de informe</label>
+        <label for="reportNumber" id="reportNumberLabel">Número de informe</label>
         <input type="text" id="reportNumber" placeholder="Ej: EA2601-036-0012" autocomplete="off" />
       </div>
 
@@ -215,11 +240,11 @@
         <div class="grid-2" id="rowCustomText">
           <div class="field-row">
             <label for="customText1">Texto línea 1</label>
-            <input type="text" id="customText1" placeholder="INFORME PRELIMINAR -" />
+            <input type="text" id="customText1" placeholder="Ej.: INFORME EJECUTIVA AMBIENTAL" />
           </div>
           <div class="field-row">
             <label for="customText2">Texto línea 2</label>
-            <input type="text" id="customText2" placeholder="EJECUTIVA AMBIENTAL 2025" />
+            <input type="text" id="customText2" placeholder="Ej.: EA2601-036-0012" />
           </div>
         </div>
       </div>
@@ -360,6 +385,39 @@
 
     <div id="fileList" class="file-list"></div>
 
+    <!-- Herramientas PDF: editor de páginas -->
+    <div id="toolsPanel" class="tools-panel hidden">
+      <div class="tools-bar">
+        <span id="toolsCuenta" class="tools-cuenta">Sin páginas</span>
+        <button class="btn-mini ghost" id="tSelTodo" type="button">Seleccionar todas</button>
+        <button class="btn-mini ghost" id="tSelNada" type="button">Quitar selección</button>
+        <button class="btn-mini ghost" id="tRotarSel" type="button">↻ Rotar selección</button>
+        <button class="btn-mini ghost" id="tBorrarSel" type="button">✕ Eliminar selección</button>
+        <button class="btn-mini ghost" id="tVaciar" type="button">Vaciar</button>
+      </div>
+      <p class="tools-ayuda">Arrastra las miniaturas (o usa ← →) para cambiar el orden. Marca las casillas para trabajar con varias páginas a la vez.</p>
+      <div id="toolsGrid" class="tools-grid"></div>
+      <div class="tools-acciones">
+        <div class="tools-accion">
+          <button class="btn" id="tDescargar" type="button">Descargar PDF</button>
+          <small>Todas las páginas, en este orden y con sus giros (sirve para unir, quitar, reordenar o rotar).</small>
+        </div>
+        <div class="tools-accion">
+          <button class="btn btn-secondary" id="tExtraer" type="button">Extraer seleccionadas</button>
+          <small>Un PDF nuevo sólo con las páginas marcadas.</small>
+        </div>
+        <div class="tools-accion">
+          <div class="tools-dividir">
+            <input type="text" id="tRangos" placeholder="Ej.: 1-3, 4-7, 8" autocomplete="off" />
+            <button class="btn btn-secondary" id="tDividir" type="button">Dividir por rangos</button>
+          </div>
+          <small>Un archivo por cada rango (números de la posición actual). <button class="tools-link" id="tCadaPagina" type="button">O un archivo por página</button>.</small>
+        </div>
+      </div>
+      <p class="tools-msg" id="toolsMsg" role="alert"></p>
+    </div>
+
+
     <div class="step-nav">
       <button class="btn btn-secondary" id="btnStep3Back">← Atrás</button>
       <button class="btn" id="btnProcess" disabled>Procesar</button>
@@ -412,6 +470,7 @@
 <script src="/marca/vendor/supabase-js-2.120.0/supabase.js"></script>
 <script src="/marca/config.js"></script>
 <script src="panel.js"></script>
+<script src="herramientas.js"></script>
 <script src="sesion.js"></script>
 </body>
 </html>
