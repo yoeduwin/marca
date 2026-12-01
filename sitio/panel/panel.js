@@ -114,7 +114,7 @@ function renderAuthBar() {
     document.getElementById('btnAuthLogout').addEventListener('click', doLogout);
   } else {
     dot.classList.remove('on');
-    info.textContent = 'Inicia sesión para registrar folios verificables (solo tú).';
+    info.textContent = 'Certificados con QR: inicia la sesión de folios para registrarlos (no hace falta para marca de agua ni aplanado).';
     actions.innerHTML =
       '<input type="email" id="authEmail" placeholder="correo" autocomplete="username" />' +
       '<input type="password" id="authPass" placeholder="contraseña" autocomplete="current-password" />' +
@@ -497,6 +497,9 @@ var state = {
   mode: 'final', // 'final' | 'preliminar' | 'aplanar'
   // Modo aplanar (solo escaneado, sin configuración)
   aplanarQuality: 'alta',
+  aplanarTexto: '',      // marca de agua libre (vacío = sin marca)
+  aplanarBloquear: true, // permisos «sólo imprimir»
+  aplanarUnir: false,    // juntar todos los archivos en un solo PDF
   // Basic config
   reportNumber: '',
   fechaEmision: '',   // se inicializa con la fecha de hoy al arrancar
@@ -629,12 +632,27 @@ function renderFileList() {
   state.selectedFiles.forEach(function(file, idx) {
     var item = document.createElement('div');
     item.className = 'file-list-item';
+    var ordenar = state.mode === 'aplanar' && state.aplanarUnir && state.selectedFiles.length > 1;
     item.innerHTML =
-      '<span class="f-icon">📄</span>' +
-      '<span class="f-name">' + escHtml(file.name) + '</span>' +
+      '<span class="f-icon">' + (esImagen(file) ? '🖼️' : '📄') + '</span>' +
+      '<span class="f-name">' + (ordenar ? (idx + 1) + '. ' : '') + escHtml(file.name) + '</span>' +
       '<span class="f-size">' + (file.size / (1024 * 1024)).toFixed(2) + ' MB</span>' +
+      (ordenar
+        ? '<button class="f-move" data-idx="' + idx + '" data-dir="-1" title="Subir"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
+          '<button class="f-move" data-idx="' + idx + '" data-dir="1" title="Bajar"' + (idx === state.selectedFiles.length - 1 ? ' disabled' : '') + '>↓</button>'
+        : '') +
       '<button class="f-remove" data-idx="' + idx + '" title="Quitar archivo">✕</button>';
     listEl.appendChild(item);
+  });
+
+  listEl.querySelectorAll('.f-move').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var i = parseInt(btn.dataset.idx), j = i + parseInt(btn.dataset.dir);
+      var f = state.selectedFiles;
+      if (j < 0 || j >= f.length) return;
+      var t = f[i]; f[i] = f[j]; f[j] = t;
+      renderUI();
+    });
   });
 
   listEl.querySelectorAll('.f-remove').forEach(function(btn) {
@@ -649,9 +667,16 @@ function renderFileList() {
 function renderStep3() {
   var isAplanar = state.mode === 'aplanar';
   setVisible('aplanarPanel', isAplanar);
+  var t3 = document.getElementById('step3Title');
+  if (t3) t3.textContent = isAplanar ? 'Selecciona los documentos' : 'Selecciona los archivos PDF';
+  document.getElementById('fileInput').accept = isAplanar ? '.pdf,.jpg,.jpeg,.png' : '.pdf';
+  var dzTxt = document.getElementById('dropZoneTxt');
+  if (dzTxt) dzTxt.textContent = isAplanar ? 'Arrastra aquí tus PDFs o fotos (JPG/PNG) o' : 'Arrastra aquí tus PDFs o';
+  // Una foto sólo se acepta en el modo aplanar.
+  if (!isAplanar) state.selectedFiles = state.selectedFiles.filter(function (f) { return !esImagen(f); });
   var sub = document.getElementById('step3Subtitle');
   if (sub) sub.textContent = isAplanar
-    ? 'Suelta tus PDFs y se aplanarán como si fueran escaneados. No hay nada más que configurar.'
+    ? 'Cualquier documento: PDF o fotos (JPG/PNG). Cada página se convierte en imagen, como si se hubiera escaneado.'
     : 'Puedes procesar múltiples PDFs a la vez con la misma configuración.';
 
   var errors = validateConfig();
@@ -670,8 +695,12 @@ function renderStep3() {
   var count = state.selectedFiles.length;
   var verb = isAplanar ? 'Aplanar' : 'Procesar';
   btn.textContent = count > 0
-    ? verb + ' ' + count + ' archivo' + (count === 1 ? '' : 's')
+    ? (isAplanar && state.aplanarUnir && count > 1
+        ? 'Aplanar y unir ' + count + ' archivos'
+        : verb + ' ' + count + ' archivo' + (count === 1 ? '' : 's'))
     : verb;
+  var unirRow = document.getElementById('rowAplanarUnir');
+  if (unirRow) unirRow.classList.toggle('disabled', count < 2);
 
   renderFileList();
 }
@@ -729,6 +758,14 @@ var APLANAR_PRESETS = {
   maxima: { scale: 3,   quality: 0.92 }
 };
 
+// Texto de la marca de agua del aplanado. Helvetica estándar sólo admite
+// caracteres de Windows-1252: se reemplaza lo demás para no fallar al dibujar.
+function aplanarTextoLimpio() {
+  return String(state.aplanarTexto || '')
+    .replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '')
+    .replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+
 function buildOptionsFromUI() {
   // Modo exclusivo: solo aplanar. Sin marca de agua, sin paginación,
   // sin certificado, sin número de informe — nada que configurar.
@@ -745,7 +782,11 @@ function buildOptionsFromUI() {
       shouldFlatten: true,
       flatScale: preset.scale,
       flatQuality: preset.quality,
-      enableWatermark: false,
+      // Marca de agua libre: sólo si se escribió un texto.
+      enableWatermark: !!aplanarTextoLimpio(),
+      wmText: aplanarTextoLimpio(),
+      lockPdf: state.aplanarBloquear,
+      unir: state.aplanarUnir,
       enablePagination: false,
       includeCertificate: false
     };
@@ -951,7 +992,7 @@ function drawLayer(page, p) {
         page.drawText(text1, { x: x, y: y, size: size, font: font, color: color, opacity: opacity, rotate: PDFLib.degrees(rotation) });
         var ox = lineGap * Math.sin(radians);
         var oy = -lineGap * Math.cos(radians);
-        page.drawText(text2, { x: x + ox, y: y + oy, size: size, font: font, color: color, opacity: opacity, rotate: PDFLib.degrees(rotation) });
+        if (text2) page.drawText(text2, { x: x + ox, y: y + oy, size: size, font: font, color: color, opacity: opacity, rotate: PDFLib.degrees(rotation) });
       }
     }
   }
@@ -1362,6 +1403,48 @@ function applyMetadata(doc, mode, reportNumber) {
 }
 
 // =========================================================================
+// ARCHIVOS DE ENTRADA: PDF o fotos (modo aplanar)
+// =========================================================================
+function esImagen(f) {
+  return /^image\/(jpeg|png)$/.test(f.type) || /\.(jpe?g|png)$/i.test(f.name || '');
+}
+function archivoAceptado(f) {
+  if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')) return true;
+  return state.mode === 'aplanar' && esImagen(f);
+}
+
+// Convierte una foto en un PDF de una página tamaño carta (vertical u
+// horizontal según la foto), con la imagen centrada y un margen pequeño.
+async function imagenAPdfBytes(file) {
+  var data = await file.arrayBuffer();
+  var doc = await PDFLib.PDFDocument.create();
+  var esPng = file.type === 'image/png' || /\.png$/i.test(file.name || '');
+  var img = esPng ? await doc.embedPng(data) : await doc.embedJpg(data);
+  var vertical = img.height >= img.width;
+  var W = vertical ? 612 : 792, H = vertical ? 792 : 612, m = 18;
+  var k = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height);
+  var w = img.width * k, h = img.height * k;
+  var page = doc.addPage([W, H]);
+  page.drawImage(img, { x: (W - w) / 2, y: (H - h) / 2, width: w, height: h });
+  return doc.save();
+}
+
+async function archivoAPdfBytes(file) {
+  if (esImagen(file)) return imagenAPdfBytes(file);
+  return file.arrayBuffer();
+}
+
+async function unirArchivos(files) {
+  var out = await PDFLib.PDFDocument.create();
+  for (var i = 0; i < files.length; i++) {
+    var src = await PDFLib.PDFDocument.load(await archivoAPdfBytes(files[i]));
+    var copias = await out.copyPages(src, src.getPageIndices());
+    copias.forEach(function (p) { out.addPage(p); });
+  }
+  return out.save();
+}
+
+// =========================================================================
 // PROCESS SINGLE PDF
 // =========================================================================
 async function processSinglePDF(file, opts) {
@@ -1377,7 +1460,7 @@ async function processSinglePDF(file, opts) {
     ? crypto.randomUUID()
     : '';
 
-  var bytes = await file.arrayBuffer();
+  var bytes = file.pdfBytes || await archivoAPdfBytes(file);
   var pdfDoc = await PDFLib.PDFDocument.load(bytes);
 
   // Solo se necesitan fuentes para marca de agua, paginación o certificado.
@@ -1395,6 +1478,7 @@ async function processSinglePDF(file, opts) {
 
   var color = PDFLib.rgb(0, 86/255, 0);
   var size = 15;
+  if (mode === 'aplanar' && opts.wmText) { text1 = opts.wmText; text2 = ''; }
   var wmBase = { text1: text1, text2: text2, font: font, color: color, size: size, config: config, baseOpacity: baseOpacity };
 
   var downloadName;
@@ -1437,6 +1521,7 @@ async function processSinglePDF(file, opts) {
 
   applyMetadata(pdfDoc, mode, reportNumber);
   downloadName = mode === 'preliminar' ? 'Preliminar - ' + file.name : file.name;
+  if (!/\.pdf$/i.test(downloadName)) downloadName = downloadName.replace(/\.[^.]+$/, '') + '.pdf';
 
   var finalPdfDoc = pdfDoc;
   if (shouldFlatten) {
@@ -1459,7 +1544,9 @@ async function processSinglePDF(file, opts) {
 
   // Un PDF aplanado sale además bloqueado: sin esto, Acrobat le pasa OCR a
   // las imágenes y lo vuelve editable.
-  var out = shouldFlatten ? await saveLockedPdf(finalPdfDoc) : await finalPdfDoc.save();
+  // En el modo aplanar el bloqueo es opcional (casilla «Bloquear»).
+  var bloquear = shouldFlatten && !(mode === 'aplanar' && opts.lockPdf === false);
+  var out = bloquear ? await saveLockedPdf(finalPdfDoc) : await finalPdfDoc.save();
   var blob = new Blob([out], { type: 'application/pdf' });
   var url = URL.createObjectURL(blob);
   state.blobURLs.push(url);
@@ -1497,6 +1584,13 @@ async function processFiles() {
   try {
     var opts = buildOptionsFromUI();
     var results = [];
+
+    // Aplanar y unir: todos los archivos, en el orden de la lista, forman un
+    // solo documento que después se procesa como uno.
+    if (opts.mode === 'aplanar' && opts.unir && files.length > 1) {
+      document.getElementById('processingNote').textContent = 'Uniendo ' + files.length + ' archivos...';
+      files = [{ name: 'Documentos unidos.pdf', pdfBytes: await unirArchivos(files) }];
+    }
 
     var isAplanar = state.mode === 'aplanar';
     var verb = isAplanar ? 'Aplanando' : 'Procesando';
@@ -1604,6 +1698,9 @@ function bindEvents() {
   // Selector de calidad del modo aplanar
   var aqEl = document.getElementById('aplanarQuality');
   if (aqEl) aqEl.addEventListener('change', function() { state.aplanarQuality = aqEl.value; });
+  document.getElementById('aplanarTexto').addEventListener('input', function() { state.aplanarTexto = this.value; });
+  document.getElementById('aplanarBloquear').addEventListener('change', function() { state.aplanarBloquear = this.checked; });
+  document.getElementById('aplanarUnir').addEventListener('change', function() { state.aplanarUnir = this.checked; renderUI(); });
 
   // Step 2: sync any change → state → re-render visibility
   document.querySelectorAll('#step2 input, #step2 select, #step2 textarea').forEach(function(el) {
@@ -1629,7 +1726,7 @@ function bindEvents() {
     document.getElementById('fileInput').click();
   });
   document.getElementById('fileInput').addEventListener('change', function(e) {
-    var files = Array.from(e.target.files).filter(function(f) { return f.type === 'application/pdf'; });
+    var files = Array.from(e.target.files).filter(archivoAceptado);
     files.forEach(function(f) { state.selectedFiles.push(f); });
     e.target.value = '';
     renderUI();
@@ -1647,7 +1744,7 @@ function bindEvents() {
   dz.addEventListener('drop', function(e) {
     e.preventDefault();
     dz.classList.remove('drag-over');
-    var files = Array.from(e.dataTransfer.files).filter(function(f) { return f.type === 'application/pdf'; });
+    var files = Array.from(e.dataTransfer.files).filter(archivoAceptado);
     if (files.length === 0) return;
     files.forEach(function(f) { state.selectedFiles.push(f); });
     renderUI();

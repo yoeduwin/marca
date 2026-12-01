@@ -376,3 +376,44 @@ body {
   .flatten-card { flex-wrap: wrap; gap: 10px; }
   .flatten-card-cta { width: 100%; }
 }
+
+/* Aplanado: orden de archivos y opción de unir */
+.f-move {
+  background: none; border: 1px solid #cfd8d1; border-radius: 6px; color: #005600;
+  width: 26px; height: 26px; cursor: pointer; font-size: .85rem; flex-shrink: 0;
+}
+.f-move:disabled { opacity: .35; cursor: default; }
+#rowAplanarUnir.disabled { opacity: .5; }
+.aplanar-panel .grid-2 { margin-top: 12px; }
+.aplanar-panel .toggle-row { margin-top: 10px; }
+
+/* ===================== SESIÓN DEL PANEL Y USUARIOS ===================== */
+.sesion-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 32px; background: #fff; border-bottom: 1px solid #e0eae2; font-size: .82rem; color: #3d4d40;
+}
+.sesion-rol { font-size: .7rem; color: #6a7a6d; text-transform: uppercase; letter-spacing: .06em; margin-left: 4px; }
+.sesion-acciones { display: flex; gap: 6px; flex-wrap: wrap; }
+.cuenta-panel { padding: 18px 32px; background: #f8fdf8; border-bottom: 1px solid #e0eae2; }
+.cuenta-panel h3 { font-size: .95rem; color: #005600; margin-bottom: 8px; }
+.cuenta-panel h4 { font-size: .82rem; color: #3d4d40; margin: 16px 0 8px; }
+.cuenta-nota { font-size: .76rem; color: #6a7a6d; line-height: 1.5; margin-bottom: 10px; }
+.cuenta-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.cuenta-form input, .cuenta-form select {
+  padding: 7px 10px; border: 1px solid #cdd8cf; border-radius: 8px; font-family: inherit; font-size: .8rem;
+  min-width: 140px; flex: 1;
+}
+.cuenta-msg { font-size: .78rem; margin-top: 8px; min-height: 1em; color: #00812f; }
+.cuenta-msg.err { color: #b12a1c; }
+.usuarios-lista { display: flex; flex-direction: column; gap: 6px; }
+.usuario-fila {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px;
+  background: #fff; border: 1px solid #e0eae2; border-radius: 10px; font-size: .8rem;
+}
+.usuario-fila .u-nombre { flex: 1; min-width: 160px; }
+.usuario-fila .u-nombre small { color: #6a7a6d; display: block; font-size: .7rem; }
+.usuario-fila.inactivo { opacity: .55; }
+.usuario-fila select { padding: 5px 8px; border: 1px solid #cdd8cf; border-radius: 8px; font-family: inherit; font-size: .75rem; }
+@media (max-width: 600px) {
+  .sesion-bar, .cuenta-panel { padding-left: 16px; padding-right: 16px; }
+}

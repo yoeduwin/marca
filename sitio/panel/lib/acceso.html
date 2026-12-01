@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Acceso — Ejecutiva Ambiental</title>
+  <link rel="stylesheet" href="/marca/marca.css">
+  <link rel="stylesheet" href="acceso.css">
+</head>
+<body>
+  <main class="acceso">
+    <div class="acceso-card">
+      <div class="acceso-sello">EA</div>
+      <h1>EJECUTIVA AMBIENTAL</h1>
+      <p class="acceso-sub">Sistema de protección y certificación</p>
+
+      <p class="acceso-nota" id="accesoCargando">Cargando…</p>
+
+      <form id="formEntrar" class="acceso-form hidden" novalidate>
+        <label for="usuario">Usuario</label>
+        <input type="text" id="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+        <label for="contrasena">Contraseña</label>
+        <input type="password" id="contrasena" autocomplete="current-password" required />
+        <p class="acceso-msg" id="msgEntrar" role="alert"></p>
+        <button class="acceso-btn" type="submit">Entrar</button>
+        <p class="acceso-ayuda">¿Olvidaste tu contraseña? Pídele al administrador que te asigne una nueva.</p>
+      </form>
+
+      <form id="formInstalar" class="acceso-form hidden" novalidate>
+        <p class="acceso-nota">Primera vez: crea la cuenta del <b>administrador</b>.</p>
+        <label for="clave">Clave de instalación</label>
+        <input type="text" id="clave" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
+        <small>Está en el archivo <code>marca-datos/clave-instalacion.txt</code> de tu cuenta de cPanel (Administrador de archivos, fuera de public_html).</small>
+        <label for="nNombre">Nombre</label>
+        <input type="text" id="nNombre" autocomplete="name" required />
+        <label for="nUsuario">Usuario</label>
+        <input type="text" id="nUsuario" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+        <label for="nContrasena">Contraseña (mínimo 10 caracteres)</label>
+        <input type="password" id="nContrasena" autocomplete="new-password" required />
+        <p class="acceso-msg" id="msgInstalar" role="alert"></p>
+        <button class="acceso-btn" type="submit">Crear administrador y entrar</button>
+      </form>
+    </div>
+    <p class="acceso-pie">Acceso exclusivo para personal autorizado de Ejecutiva Ambiental.</p>
+  </main>
+  <script src="acceso.js"></script>
+</body>
+</html>
