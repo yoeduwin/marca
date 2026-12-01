@@ -1,0 +1,10 @@
+/* Montserrat servida desde este mismo hosting (sin Google Fonts).
+   Fuente variable: un solo archivo cubre los pesos 400 a 700.
+   Licencia: fuentes/montserrat-5.3.0/OFL.txt */
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('fuentes/montserrat-5.3.0/montserrat-latin-wght-normal.woff2') format('woff2');
+}

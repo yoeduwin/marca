@@ -2,6 +2,31 @@
 
 Aplicación web de Ejecutiva Ambiental para proteger PDF, emitir certificados y verificar su autenticidad mediante folio, QR y huella SHA-256.
 
+- **Verificador público:** https://www.ejecutivambiental.com/verificar/
+- **Panel de operadores:** https://www.ejecutivambiental.com/panel/
+
+## Estructura
+
+```text
+sitio/                    lo que se publica en la carpeta pública del dominio
+  marca/                  recursos compartidos
+    config.js             ÚNICA configuración: Supabase, URL del QR, normas
+    vendor/, fuentes/     librerías y fuente servidas desde el propio hosting
+    404.html, mantenimiento.html
+  verificar/              verificador público (index.html, .js, .css, .htaccess)
+  panel/                  panel de operadores (index.html, .js, .css,
+                          .htaccess.plantilla con la contraseña del servidor)
+despliegue/
+  desplegar.sh            lo ejecuta cPanel al desplegar (vía .cpanel.yml)
+  actualizar-vendor.sh    descarga y comprueba las librerías (sólo al actualizarlas)
+supabase/                 scripts SQL
+index.html, verificar.html  redirecciones de GitHub Pages: NO BORRAR, los QR
+                          anteriores a la migración apuntan ahí
+```
+
+La publicación, la contraseña del panel, el modo mantenimiento y las
+actualizaciones están en [`MIGRACION_CPANEL.md`](MIGRACION_CPANEL.md).
+
 ## Folios y revisiones
 
 El folio y la fecha de emisión se capturan a mano: el folio proviene del sistema operativo de la empresa, y la fecha es la del informe, que no siempre es el día en que se genera el archivo —un informe emitido el 10 puede entregarse el 25, después de que el cliente lo valida—. El certificado imprime esa fecha y conserva aparte, en su pie, el día real de generación; la base guarda además `created_at`, el sello inmutable de cuándo se registró. Cada emisión recibe además:
@@ -30,7 +55,7 @@ informe**. Buscar el folio a mano nunca muestra ese botón.
 La vinculación se hace desde el panel de folios: el botón **Vincular informe**
 de cada revisión vigente pide el enlace de Drive y la norma, y deja el acceso
 público en una casilla aparte. Sólo las normas listadas en
-`NORMAS_CON_ACCESO_QR` (en `index.html`) pueden habilitarlo, y el enlace sólo
+`NORMAS_CON_ACCESO_QR` (en `sitio/marca/config.js`) pueden habilitarlo, y el enlace sólo
 puede apuntar a Google Drive. El detalle del
 flujo está en [`INTEGRACION_ACCESO_QR.md`](INTEGRACION_ACCESO_QR.md).
 
@@ -47,7 +72,7 @@ y pueden repetirse sin dañar los datos. El orden es obligatorio:
 4. `supabase/fecha_emision.sql` — fecha de emisión capturable al registrar.
 5. `supabase/diagnostico.sql` otra vez — ahora cada fila debe decir `OK` o `INFO`.
 6. Confirmar que no existan errores de seguridad en Supabase Advisors.
-7. Publicar `index.html` y `verificar.html`.
+7. Publicar el sitio (ver [`MIGRACION_CPANEL.md`](MIGRACION_CPANEL.md)).
 
 `acceso_documentos.sql` siempre va después: `folios_v2.sql` abre la lectura
 anónima de `informes` y `acceso_documentos.sql` la cierra. Si en el futuro

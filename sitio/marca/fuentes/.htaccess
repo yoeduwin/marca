@@ -1,0 +1,5 @@
+# Archivos con la versión en su ruta: nunca cambian, así que el navegador
+# los guarda un año. Una versión nueva vive en otra carpeta.
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>

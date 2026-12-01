@@ -42,8 +42,13 @@ saltársela.
 No se usa el folio ni el SHA-256 como llave operativa. El `public_id` exacto de cada revisión ya está codificado dentro del QR que MARCA inserta en el PDF:
 
 ```text
-.../verificar.html?documento=<UUID>
+https://www.ejecutivambiental.com/verificar/?documento=<UUID>
 ```
+
+Los certificados emitidos antes de la migración a cPanel llevan
+`https://yoeduwin.github.io/marca/verificar.html?documento=<UUID>`. Quien lea
+el QR debe tomar sólo el parámetro `documento` y no depender del resto de la
+dirección: conviven los dos formatos.
 
 La PC fija lee ese QR del propio PDF, extrae el UUID y, después de subir el archivo a Drive, llama a:
 
@@ -62,7 +67,7 @@ El rol `anon` deja de tener `SELECT` directo sobre `informes`. El verificador p�
 
 Esa frontera es lo que sostiene el modelo: si `anon` recuperara el `SELECT` sobre `informes`, cualquiera podría obtener el `public_id` buscando el folio y, con él, el enlace de todo informe habilitado. El diagnóstico vigila esa condición.
 
-Además, `verificar.html` sólo solicita `obtener_acceso_documento(...)` cuando la navegación llegó mediante `?documento=<UUID>`. Buscar manualmente un folio no muestra el botón **Ver informe**.
+Además, el verificador (`sitio/verificar/`) sólo solicita `obtener_acceso_documento(...)` cuando la navegación llegó mediante `?documento=<UUID>`. Buscar manualmente un folio no muestra el botón **Ver informe**.
 
 ## Flujo previsto
 
@@ -80,14 +85,14 @@ MARCA -> registra revisión -> genera PDF con QR(public_id)
                     vincular_entrega_por_public_id
                                    |
                                    v
-QR -> verificar.html -> obtener_acceso_documento(public_id) -> Ver informe
+QR -> /verificar/ -> obtener_acceso_documento(public_id) -> Ver informe
 ```
 
 ## Activación por norma
 
 La base es genérica: guarda cualquier norma. Quien vincula decide cuáles habilitan `acceso_informe_qr`.
 
-En el panel de MARCA esa decisión vive en `NORMAS_CON_ACCESO_QR`, junto a `VERIFY_BASE_URL` en `index.html`. Hoy contiene únicamente:
+En el panel de MARCA esa decisión vive en `NORMAS_CON_ACCESO_QR`, junto a `VERIFY_BASE_URL` en `sitio/marca/config.js`. Hoy contiene únicamente:
 
 - `NOM-081-SEMARNAT-1994`
 

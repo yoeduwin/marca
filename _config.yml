@@ -1,0 +1,9 @@
+# GitHub Pages (Jekyll): sólo se publican las redirecciones index.html y
+# verificar.html. La aplicación real vive en www.ejecutivambiental.com.
+exclude:
+  - sitio
+  - despliegue
+  - supabase
+  - README.md
+  - MIGRACION_CPANEL.md
+  - INTEGRACION_ACCESO_QR.md

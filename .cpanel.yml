@@ -1,0 +1,9 @@
+---
+# Despliegue de MARCA desde cPanel → «Git Version Control» → Deploy HEAD Commit.
+# DEPLOYPATH es la carpeta pública de www.ejecutivambiental.com. Si el dominio
+# no usa public_html (p. ej. es un dominio adicional), cámbiala por la «raíz
+# del documento» que muestra cPanel → Dominios.
+deployment:
+  tasks:
+    - export DEPLOYPATH=$HOME/public_html
+    - /bin/bash despliegue/desplegar.sh "$DEPLOYPATH"
