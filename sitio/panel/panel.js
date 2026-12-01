@@ -494,7 +494,9 @@ async function listarFolios(folio, estado) {
 // =========================================================================
 var state = {
   step: 1,
-  mode: 'final', // 'final' | 'preliminar' | 'aplanar'
+  // 'preliminar' es el modo «Documento con marca de agua» (conserva su
+  // nombre interno); 'herramientas' es «Herramientas PDF».
+  mode: 'final', // 'final' | 'preliminar' | 'aplanar' | 'herramientas'
   // Modo aplanar (solo escaneado, sin configuración)
   aplanarQuality: 'alta',
   aplanarTexto: '',      // marca de agua libre (vacío = sin marca)
@@ -504,12 +506,16 @@ var state = {
   reportNumber: '',
   fechaEmision: '',   // se inicializa con la fecha de hoy al arrancar
   includeCertificate: true,
-  applyWatermark: true,
+  // El informe final con certificado ya no lleva marca de agua por defecto;
+  // el modo «Documento con marca de agua» la activa al elegirlo.
+  applyWatermark: false,
   applyPagination: true,
+  wmPreset: 'PRELIMINAR · NO OFICIAL',
+  wmCustom: '',
   // Text
   textOption: 'predefined',
-  customText1: 'INFORME PRELIMINAR -',
-  customText2: 'EJECUTIVA AMBIENTAL 2025',
+  customText1: '',
+  customText2: '',
   // Preliminar-only
   addTimestamp: true,
   // Advanced watermark
@@ -545,8 +551,10 @@ var STEP_FLOWS = {
     { n: 1, label: 'Modo' }, { n: 3, label: 'Archivos' }, { n: 4, label: 'Resultado' }
   ]
 };
+// Modos sin configuración: van directo de Modo a Archivos.
+function modoDirecto() { return state.mode === 'aplanar' || state.mode === 'herramientas'; }
 function currentFlow() {
-  return state.mode === 'aplanar' ? STEP_FLOWS.aplanar : STEP_FLOWS.protection;
+  return modoDirecto() ? STEP_FLOWS.aplanar : STEP_FLOWS.protection;
 }
 
 function renderStepper() {
@@ -583,6 +591,8 @@ function renderModeCards() {
   document.getElementById('cardPreliminar').classList.toggle('active', state.mode === 'preliminar');
   var ca = document.getElementById('cardAplanar');
   if (ca) ca.classList.toggle('active', state.mode === 'aplanar');
+  var ch = document.getElementById('cardHerramientas');
+  if (ch) ch.classList.toggle('active', state.mode === 'herramientas');
 }
 
 function renderConfigPanel() {
@@ -590,12 +600,18 @@ function renderConfigPanel() {
   var wm = state.applyWatermark;
 
   document.getElementById('step2Subtitle').textContent = isFinal
-    ? 'Modo: Informe Final Digital — documento oficial certificado con marca de agua y paginación.'
-    : 'Modo: Preliminar / Anexos — misma protección, marcado como borrador NO oficial.';
+    ? 'Modo: Informe Final Digital — documento oficial con certificado y paginación.'
+    : 'Modo: Documento con marca de agua — elige el texto que llevará cada página.';
 
-  // Report number: in final always; in preliminar if pagination enabled or predefined text
-  setVisible('rowReportNumber',
-    isFinal || state.applyPagination || state.textOption === 'predefined');
+  // Número de informe: obligatorio en el final; en el modo marca de agua es
+  // una referencia opcional que acompaña la marca y el pie de página.
+  setVisible('rowReportNumber', isFinal || wm || state.applyPagination);
+  document.getElementById('reportNumberLabel').textContent = isFinal
+    ? 'Número de informe' : 'Referencia o número de documento (opcional)';
+
+  // Texto de la marca en el modo general: lista + personalizado.
+  setVisible('rowWmPreset', !isFinal && wm);
+  setVisible('wmCustom', !isFinal && wm && state.wmPreset === 'custom');
 
   // La fecha de emisión sólo se imprime en el certificado.
   setVisible('rowFechaEmision', isFinal && state.includeCertificate);
@@ -608,11 +624,10 @@ function renderConfigPanel() {
   advToggle.classList.toggle('open', state.advancedOpen);
   setVisible('advancedBody', state.advancedOpen);
 
-  // Text option (watermark only)
-  setVisible('rowTextOption', wm);
-
-  // Custom text (watermark + custom text)
-  setVisible('rowCustomText', wm && state.textOption === 'custom');
+  // Texto predefinido/personalizado de dos líneas: sólo en el informe final
+  // (en el modo general lo reemplaza la lista de textos de arriba).
+  setVisible('rowTextOption', isFinal && wm);
+  setVisible('rowCustomText', isFinal && wm && state.textOption === 'custom');
 
   // Density/opacity (watermark only)
   setVisible('rowDensityOpacity', wm);
@@ -667,15 +682,23 @@ function renderFileList() {
 function renderStep3() {
   var isAplanar = state.mode === 'aplanar';
   setVisible('aplanarPanel', isAplanar);
+  var isTools = state.mode === 'herramientas';
+  setVisible('toolsPanel', isTools);
+  setVisible('fileList', !isTools);
+  setVisible('btnProcess', !isTools);
   var t3 = document.getElementById('step3Title');
   if (t3) t3.textContent = isAplanar ? 'Selecciona los documentos' : 'Selecciona los archivos PDF';
-  document.getElementById('fileInput').accept = isAplanar ? '.pdf,.jpg,.jpeg,.png' : '.pdf';
+  document.getElementById('fileInput').accept = (isAplanar || isTools) ? '.pdf,.jpg,.jpeg,.png' : '.pdf';
   var dzTxt = document.getElementById('dropZoneTxt');
-  if (dzTxt) dzTxt.textContent = isAplanar ? 'Arrastra aquí tus PDFs o fotos (JPG/PNG) o' : 'Arrastra aquí tus PDFs o';
+  if (dzTxt) dzTxt.textContent = (isAplanar || isTools) ? 'Arrastra aquí tus PDFs o fotos (JPG/PNG) o' : 'Arrastra aquí tus PDFs o';
+  var t3b = document.getElementById('step3Title');
+  if (t3b && isTools) t3b.textContent = 'Herramientas PDF';
   // Una foto sólo se acepta en el modo aplanar.
   if (!isAplanar) state.selectedFiles = state.selectedFiles.filter(function (f) { return !esImagen(f); });
   var sub = document.getElementById('step3Subtitle');
-  if (sub) sub.textContent = isAplanar
+  if (sub) sub.textContent = state.mode === 'herramientas'
+    ? 'Agrega uno o varios PDF o fotos; sus páginas aparecen abajo para editarlas.'
+    : isAplanar
     ? 'Cualquier documento: PDF o fotos (JPG/PNG). Cada página se convierte en imagen, como si se hubiera escaneado.'
     : 'Puedes procesar múltiples PDFs a la vez con la misma configuración.';
 
@@ -731,7 +754,10 @@ function validateConfig() {
   if (!state.applyWatermark && !state.applyPagination) {
     errors.push('Selecciona al menos una salida: marca de agua o paginación.');
   }
-  var needsReport = state.mode === 'final' || state.applyPagination || state.textOption === 'predefined';
+  var needsReport = state.mode === 'final';
+  if (state.mode === 'preliminar' && state.applyWatermark && state.wmPreset === 'custom' && !wmCustomLimpio()) {
+    errors.push('Escribe el texto de la marca de agua.');
+  }
   if (needsReport && !state.reportNumber.trim()) {
     errors.push('Por favor ingresa el número de informe.');
   }
@@ -760,6 +786,13 @@ var APLANAR_PRESETS = {
 
 // Texto de la marca de agua del aplanado. Helvetica estándar sólo admite
 // caracteres de Windows-1252: se reemplaza lo demás para no fallar al dibujar.
+function limpiarTextoMarca(s) {
+  return String(s || '')
+    .replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '')
+    .replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+function wmCustomLimpio() { return limpiarTextoMarca(state.wmCustom); }
+
 function aplanarTextoLimpio() {
   return String(state.aplanarTexto || '')
     .replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '')
@@ -795,7 +828,11 @@ function buildOptionsFromUI() {
   var currentYear = new Date().getFullYear();
   var isPreliminar = state.mode === 'preliminar';
   var text1, text2;
-  if (state.textOption === 'predefined') {
+  if (isPreliminar) {
+    // Modo general: el texto elegido y, debajo, la referencia si la hay.
+    text1 = state.wmPreset === 'custom' ? wmCustomLimpio() : state.wmPreset;
+    text2 = (state.reportNumber || '').trim();
+  } else if (state.textOption === 'predefined') {
     // El texto de la marca codifica el estatus del documento:
     // oficial-certificado (final) vs borrador-no-oficial (preliminar).
     text1 = isPreliminar
@@ -813,7 +850,7 @@ function buildOptionsFromUI() {
       day: '2-digit', month: '2-digit', year: 'numeric',
       hour: '2-digit', minute: '2-digit'
     });
-    text2 = text2 + ' | ' + ts;
+    text2 = text2 ? text2 + ' | ' + ts : ts;
   }
 
   return {
@@ -831,7 +868,8 @@ function buildOptionsFromUI() {
     flatQuality: parseFloat(state.flattenQuality),
     enableWatermark: state.applyWatermark,
     enablePagination: state.applyPagination,
-    includeCertificate: state.mode === 'final' ? state.includeCertificate : false
+    includeCertificate: state.mode === 'final' ? state.includeCertificate : false,
+    wmPreset: isPreliminar ? state.wmPreset : ''
   };
 }
 
@@ -860,6 +898,8 @@ function syncFromForm() {
   state.density = document.getElementById('density').value;
   state.opacity = document.getElementById('opacity').value;
   state.addTimestamp = document.getElementById('addTimestamp').checked;
+  state.wmPreset = document.getElementById('wmPreset').value;
+  state.wmCustom = document.getElementById('wmCustom').value;
   state.flattenDoc = document.getElementById('flattenDoc').checked;
   state.flattenScale = document.getElementById('flattenScale').value;
   state.flattenQuality = document.getElementById('flattenQuality').value;
@@ -878,6 +918,8 @@ function syncToForm() {
   document.getElementById('customText2').value = state.customText2;
   document.getElementById('density').value = state.density;
   document.getElementById('opacity').value = state.opacity;
+  document.getElementById('wmPreset').value = state.wmPreset;
+  document.getElementById('wmCustom').value = state.wmCustom;
   document.getElementById('addTimestamp').checked = state.addTimestamp;
   document.getElementById('flattenDoc').checked = state.flattenDoc;
   document.getElementById('flattenScale').value = state.flattenScale;
@@ -1370,7 +1412,11 @@ function addFooterPageCount(page, cfg) {
   var currentPage = cfg.currentPage, totalPages = cfg.totalPages,
       reportNumber = cfg.reportNumber, font = cfg.font;
   var width = page.getWidth();
-  var footerText = 'Página ' + currentPage + ' de ' + totalPages + ', reconocida como parte del informe "' + reportNumber + '"';
+  // En el informe final el pie liga la página al informe; en el modo general
+  // sólo numera y, si hay referencia, la menciona.
+  var footerText = cfg.generico
+    ? 'Página ' + currentPage + ' de ' + totalPages + (reportNumber ? ' · ' + reportNumber : '')
+    : 'Página ' + currentPage + ' de ' + totalPages + ', reconocida como parte del informe "' + reportNumber + '"';
   var fontSize = 8;
   var textWidth = font.widthOfTextAtSize(footerText, fontSize);
   page.drawText(footerText, {
@@ -1383,7 +1429,7 @@ function addFooterPageCount(page, cfg) {
 // METADATA — nombre de producto unificado, aplicado una sola vez
 // =========================================================================
 var PRODUCT_NAME = 'Sistema de Proteccion y Certificacion Ejecutiva';
-function applyMetadata(doc, mode, reportNumber) {
+function applyMetadata(doc, mode, reportNumber, wmPreset) {
   if (mode === 'final') {
     doc.setTitle('Informe Final Digital ' + reportNumber);
     doc.setSubject('Informe certificado - ' + reportNumber);
@@ -1392,6 +1438,10 @@ function applyMetadata(doc, mode, reportNumber) {
     doc.setTitle('Documento');
     doc.setSubject('Documento aplanado (imagen)');
     doc.setKeywords(['aplanado', 'escaneado', 'imagen']);
+  } else if (!/PRELIMINAR|BORRADOR/.test(wmPreset || '')) {
+    doc.setTitle('Documento' + (reportNumber ? ' ' + reportNumber : ''));
+    doc.setSubject('Documento con marca de agua de seguridad');
+    doc.setKeywords(['marca-agua', 'ejecutiva-ambiental']);
   } else {
     doc.setTitle('Documento Preliminar - NO OFICIAL' + (reportNumber ? ' ' + reportNumber : ''));
     doc.setSubject('Borrador / anexo con marca de agua de seguridad');
@@ -1410,7 +1460,7 @@ function esImagen(f) {
 }
 function archivoAceptado(f) {
   if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')) return true;
-  return state.mode === 'aplanar' && esImagen(f);
+  return (state.mode === 'aplanar' || state.mode === 'herramientas') && esImagen(f);
 }
 
 // Convierte una foto en un PDF de una página tamaño carta (vertical u
@@ -1515,12 +1565,18 @@ async function processSinglePDF(file, opts) {
     for (var j = 0; j < finalPages.length; j++) {
       if (j === certPageIndex) continue;
       numberedPage++;
-      addFooterPageCount(finalPages[j], { currentPage: numberedPage, totalPages: numberedTotal, reportNumber: reportNumber || 'N/A', font: font });
+      addFooterPageCount(finalPages[j], {
+        currentPage: numberedPage, totalPages: numberedTotal, font: font,
+        generico: mode !== 'final',
+        reportNumber: mode !== 'final' ? (reportNumber || '').trim() : (reportNumber || 'N/A')
+      });
     }
   }
 
-  applyMetadata(pdfDoc, mode, reportNumber);
-  downloadName = mode === 'preliminar' ? 'Preliminar - ' + file.name : file.name;
+  var esBorrador = mode === 'preliminar' && /PRELIMINAR|BORRADOR/.test(opts.wmPreset || '');
+  applyMetadata(pdfDoc, mode, reportNumber, opts.wmPreset);
+  // Sólo un preliminar o borrador lleva el prefijo en el nombre.
+  downloadName = esBorrador ? 'Preliminar - ' + file.name : file.name;
   if (!/\.pdf$/i.test(downloadName)) downloadName = downloadName.replace(/\.[^.]+$/, '') + '.pdf';
 
   var finalPdfDoc = pdfDoc;
@@ -1535,7 +1591,7 @@ async function processSinglePDF(file, opts) {
       }
     });
     // El aplanado crea un documento nuevo: reaplicamos la metadata.
-    applyMetadata(finalPdfDoc, mode, reportNumber);
+    applyMetadata(finalPdfDoc, mode, reportNumber, opts.wmPreset);
   }
 
   var creationDate = new Date();
@@ -1627,6 +1683,17 @@ async function processFiles() {
       }
     }
 
+    mostrarResultados(results);
+  } catch (err) {
+    console.error('Error:', err);
+    document.getElementById('errorMsg').textContent = 'Error al procesar: ' + (err.message || 'Error desconocido');
+    renderStep4('error');
+  }
+}
+
+// Lista de archivos listos para descargar (paso 4). La usan también las
+// Herramientas PDF.
+function mostrarResultados(results) {
     var resultsList = document.getElementById('resultsList');
     resultsList.innerHTML = '';
     for (var j = 0; j < results.length; j++) {
@@ -1648,12 +1715,6 @@ async function processFiles() {
       resultsList.appendChild(item);
     }
     renderStep4('result');
-
-  } catch (err) {
-    console.error('Error:', err);
-    document.getElementById('errorMsg').textContent = 'Error al procesar: ' + (err.message || 'Error desconocido');
-    renderStep4('error');
-  }
 }
 
 function clearResults() {
@@ -1674,11 +1735,13 @@ function bindEvents() {
 
   // Step 1: mode cards
   document.getElementById('cardFinal').addEventListener('click', function() {
+    if (state.mode !== 'final') { state.applyWatermark = false; syncToForm(); }
     state.mode = 'final';
     renderModeCards();
     renderStepper();
   });
   document.getElementById('cardPreliminar').addEventListener('click', function() {
+    if (state.mode !== 'preliminar') { state.applyWatermark = true; syncToForm(); }
     state.mode = 'preliminar';
     renderModeCards();
     renderStepper();
@@ -1692,7 +1755,12 @@ function bindEvents() {
   });
   document.getElementById('btnStep1Next').addEventListener('click', function() {
     syncToForm();
-    goToStep(state.mode === 'aplanar' ? 3 : 2);
+    goToStep(modoDirecto() ? 3 : 2);
+  });
+  document.getElementById('cardHerramientas').addEventListener('click', function() {
+    state.mode = 'herramientas';
+    renderModeCards();
+    goToStep(3);
   });
 
   // Selector de calidad del modo aplanar
@@ -1727,6 +1795,7 @@ function bindEvents() {
   });
   document.getElementById('fileInput').addEventListener('change', function(e) {
     var files = Array.from(e.target.files).filter(archivoAceptado);
+    if (state.mode === 'herramientas') { e.target.value = ''; window.MarcaHerramientas.agregar(files); return; }
     files.forEach(function(f) { state.selectedFiles.push(f); });
     e.target.value = '';
     renderUI();
@@ -1746,12 +1815,13 @@ function bindEvents() {
     dz.classList.remove('drag-over');
     var files = Array.from(e.dataTransfer.files).filter(archivoAceptado);
     if (files.length === 0) return;
+    if (state.mode === 'herramientas') { window.MarcaHerramientas.agregar(files); return; }
     files.forEach(function(f) { state.selectedFiles.push(f); });
     renderUI();
   });
 
   document.getElementById('btnStep3Back').addEventListener('click', function() {
-    goToStep(state.mode === 'aplanar' ? 1 : 2);
+    goToStep(modoDirecto() ? 1 : 2);
   });
   document.getElementById('btnProcess').addEventListener('click', processFiles);
 
