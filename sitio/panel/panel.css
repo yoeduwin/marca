@@ -376,3 +376,50 @@ body {
   .flatten-card { flex-wrap: wrap; gap: 10px; }
   .flatten-card-cta { width: 100%; }
 }
+
+/* ===================== PANTALLA DE ACCESO ===================== */
+/* El panel sólo se ve con una sesión de operador activo. */
+body.acceso-cargando #app,
+body.sin-sesion #app { display: none; }
+body.con-sesion #acceso { display: none; }
+.acceso {
+  min-height: calc(100vh - 40px); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 18px;
+}
+.acceso-card {
+  width: 100%; max-width: 400px; background: #fff; border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.10); padding: 36px 32px 28px; text-align: center;
+  border-top: 5px solid #005600;
+}
+.acceso-sello {
+  width: 66px; height: 66px; border-radius: 50%; border: 2.5px solid #005600;
+  display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px;
+  box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5px #b48e2e;
+  color: #005600; font-weight: 700; font-size: 1.5rem;
+}
+.acceso-card h1 { font-size: 1.1rem; letter-spacing: .05em; color: #003800; }
+.acceso-sub {
+  font-size: .7rem; letter-spacing: .22em; text-transform: uppercase;
+  color: #6a7a6d; margin: 4px 0 24px;
+}
+.acceso-form { text-align: left; display: flex; flex-direction: column; }
+.acceso-form label { font-size: .8rem; font-weight: 600; color: #3d4d40; margin: 10px 0 6px; }
+.acceso-form input {
+  padding: 12px 14px; border: 1.5px solid #cdd8cf; border-radius: 10px;
+  font-family: inherit; font-size: .95rem; width: 100%;
+}
+.acceso-form input:focus { outline: none; border-color: #005600; box-shadow: 0 0 0 3px rgba(0,86,0,.12); }
+.acceso-btn { margin-top: 18px; width: 100%; text-align: center; justify-content: center; }
+.acceso-link {
+  margin-top: 14px; background: none; border: none; color: #005600; font-family: inherit;
+  font-size: .82rem; font-weight: 600; cursor: pointer; align-self: center;
+}
+.acceso-link:hover { text-decoration: underline; }
+.acceso-link:disabled { color: #8a9a8d; cursor: default; text-decoration: none; }
+.acceso-msg { min-height: 1.2em; margin-top: 10px; font-size: .8rem; color: #b12a1c; line-height: 1.45; }
+.acceso-msg.ok { color: #00812f; }
+.acceso-nota { font-size: .86rem; color: #4a5a4d; line-height: 1.5; text-align: center; }
+.acceso-cargando-txt { font-size: .85rem; color: #6a7a6d; }
+body:not(.acceso-cargando) .acceso-cargando-txt { display: none; }
+body.acceso-cargando .acceso-form { display: none; }
+.acceso-pie { font-size: .72rem; color: #6a7a6d; text-align: center; }

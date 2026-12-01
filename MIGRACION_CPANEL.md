@@ -6,7 +6,7 @@ empresa y sin tocarlo:
 | Dirección | Qué es |
 |---|---|
 | `https://www.ejecutivambiental.com/verificar/` | Verificador público (a donde apunta el QR) |
-| `https://www.ejecutivambiental.com/panel/` | Panel de operadores (contraseña del servidor + sesión de Supabase) |
+| `https://www.ejecutivambiental.com/panel/` | Panel de operadores (pantalla de acceso con las cuentas de Supabase) |
 | `https://www.ejecutivambiental.com/marca/` | Recursos compartidos: configuración, librerías, fuente |
 
 La base de datos y las cuentas siguen en Supabase: cPanel sólo sirve archivos.
@@ -59,27 +59,23 @@ En el proyecto `ejecutiva-verificacion`:
    - Prueba «¿Olvidaste tu contraseña?» y revisa que el correo llegue y no
      caiga en spam.
 
-## 3. Contraseña del panel
+## 3. Acceso al panel
 
-El panel lleva una segunda cerradura antes del inicio de sesión de Supabase:
-el navegador pide un usuario y una contraseña del servidor. Funciona igual en
-la oficina y fuera de ella. El despliegue **se detiene si esta contraseña no
-existe**, para no publicar el panel sin ella.
+El panel abre con una pantalla de inicio de sesión de Ejecutiva Ambiental y no
+muestra nada hasta que entra un operador activo. Usa las mismas cuentas de
+Supabase de siempre:
 
-1. cPanel → **File Manager** → dentro de `public_html`, crea la carpeta vacía
-   `panel`.
-2. cPanel → **Directory Privacy** → navega a `public_html/panel` → **Edit**:
-   - marca **Password protect this directory**, escribe como nombre
-     `Panel MARCA` y guarda;
-   - en **Create User**, crea un usuario (p. ej. `oficina`) con una contraseña
-     larga. Puede ser uno compartido o uno por persona.
+- **Dar acceso a alguien:** crea su cuenta en Supabase → Authentication →
+  Users → **Add user** (correo y contraseña). Un trigger le crea el perfil de
+  operador; si aparece inactivo, un administrador lo activa desde el botón **Operadores** del
+  panel.
+- **Quitar el acceso:** desactívalo en **Operadores** o borra su cuenta en
+  Supabase.
+- **Olvidó su contraseña:** escribe su correo en la pantalla de acceso y
+  pulsa «¿Olvidaste tu contraseña?».
 
-Para quitar el acceso a alguien, borra su usuario en esa misma pantalla. No
-hace falta volver a desplegar.
-
-Esta cerradura esconde el panel y frena ataques automáticos contra el inicio
-de sesión. La seguridad de los datos sigue estando en Supabase (RLS, roles y
-funciones), que no cambia.
+No hay contraseña del servidor (Directory Privacy) ni nada que crear en
+cPanel.
 
 ## 4. Publicar desde GitHub con Git Version Control
 
@@ -100,8 +96,6 @@ El despliegue ejecuta `despliegue/desplegar.sh` (indicado en `.cpanel.yml`) y:
   sitio de la empresa no se toca;
 - se niega a sobrescribir una carpeta con esos nombres que no sea de MARCA;
 - reemplaza cada carpeta de una sola vez, así que nadie ve una copia a medias;
-- instala el `.htaccess` del panel con la ruta real del archivo de
-  contraseñas.
 
 Si `www.ejecutivambiental.com` no usa `public_html` (por ejemplo, porque es un
 dominio adicional), cambia `DEPLOYPATH` en `.cpanel.yml` por la «Document
@@ -112,8 +106,8 @@ Root» que muestra cPanel → **Domains**.
 1. `https://www.ejecutivambiental.com/verificar/?folio=<un folio real>` muestra
    «Documento auténtico».
 2. `http://…/verificar/` (sin la s) redirige a `https://`.
-3. `https://www.ejecutivambiental.com/panel/` pide la contraseña del servidor
-   y después permite iniciar sesión.
+3. `https://www.ejecutivambiental.com/panel/` muestra la pantalla de acceso
+   y, con una cuenta de operador activo, abre el panel.
 4. Genera un documento de prueba con certificado y escanea su QR con el
    celular: debe abrir `www.ejecutivambiental.com/verificar/?documento=…`.
 5. Repite la prueba de corrección del README («Prueba después de actualizar»).

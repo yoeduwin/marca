@@ -15,7 +15,7 @@ sitio/                    lo que se publica en la carpeta pública del dominio
     404.html, mantenimiento.html
   verificar/              verificador público (index.html, .js, .css, .htaccess)
   panel/                  panel de operadores (index.html, .js, .css,
-                          .htaccess.plantilla con la contraseña del servidor)
+                          .htaccess.plantilla y pantalla de acceso)
 despliegue/
   desplegar.sh            lo ejecuta cPanel al desplegar (vía .cpanel.yml)
   actualizar-vendor.sh    descarga y comprueba las librerías (sólo al actualizarlas)

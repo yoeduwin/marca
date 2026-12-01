@@ -8,8 +8,44 @@
   <link rel="stylesheet" href="/marca/marca.css">
   <link rel="stylesheet" href="panel.css">
 </head>
-<body>
-<div class="container">
+<body class="acceso-cargando">
+
+<!-- PANTALLA DE ACCESO (se muestra mientras no haya sesión de operador) -->
+<main class="acceso" id="acceso" aria-live="polite">
+  <div class="acceso-card">
+    <div class="acceso-sello">EA</div>
+    <h1>EJECUTIVA AMBIENTAL</h1>
+    <p class="acceso-sub">Sistema de protección y certificación</p>
+
+    <p class="acceso-cargando-txt" id="accesoCargando">Comprobando la sesión…</p>
+
+    <form id="formAcceso" class="acceso-form" novalidate>
+      <label for="loginEmail">Correo</label>
+      <input type="email" id="loginEmail" autocomplete="username" required />
+      <label for="loginPass">Contraseña</label>
+      <input type="password" id="loginPass" autocomplete="current-password" required />
+      <p class="acceso-msg" id="accesoMsg" role="alert"></p>
+      <button class="btn acceso-btn" id="btnLogin" type="submit">Entrar</button>
+      <button class="acceso-link" id="btnForgot" type="button">¿Olvidaste tu contraseña?</button>
+    </form>
+
+    <form id="formNuevaPass" class="acceso-form hidden" novalidate>
+      <p class="acceso-nota">Escribe tu nueva contraseña.</p>
+      <label for="loginNewPass">Nueva contraseña</label>
+      <input type="password" id="loginNewPass" autocomplete="new-password" minlength="8" required />
+      <p class="acceso-msg" id="accesoMsgNueva" role="alert"></p>
+      <button class="btn acceso-btn" id="btnSetPass" type="submit">Guardar contraseña</button>
+    </form>
+
+    <div id="accesoSinPerfil" class="acceso-form hidden">
+      <p class="acceso-nota" id="accesoSinPerfilTxt"></p>
+      <button class="btn btn-secondary acceso-btn" id="btnSalirSinPerfil" type="button">Cerrar sesión</button>
+    </div>
+  </div>
+  <p class="acceso-pie">Acceso exclusivo para personal autorizado de Ejecutiva Ambiental.</p>
+</main>
+
+<div class="container" id="app">
 
   <!-- HEADER -->
   <div class="header">
@@ -23,11 +59,7 @@
       <span class="auth-dot" id="authDot"></span>
       <span id="authInfoText">Verificación de folios: sin sesión</span>
     </div>
-    <div class="auth-actions" id="authActions">
-      <input type="email" id="authEmail" placeholder="correo" autocomplete="username" />
-      <input type="password" id="authPass" placeholder="contraseña" autocomplete="current-password" />
-      <button class="btn-mini" id="btnAuthLogin" type="button">Iniciar sesión</button>
-    </div>
+    <div class="auth-actions" id="authActions"></div>
   </div>
 
   <!-- PANEL DE GESTIÓN DE FOLIOS (solo con sesión) -->

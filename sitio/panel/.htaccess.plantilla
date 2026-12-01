@@ -1,35 +1,20 @@
 # =========================================================================
 # MARCA — Panel de operadores  (https://www.ejecutivambiental.com/panel/)
 # =========================================================================
-# PLANTILLA: el despliegue (despliegue/desplegar.sh) la copia como .htaccess
-# y sustituye __PASSWD__ por la ruta real del archivo de contraseñas de
-# cPanel. Los cambios hechos a mano en cPanel se pierden en el siguiente
-# despliegue. Edítala en el repositorio.
+# El despliegue (despliegue/desplegar.sh) la copia como .htaccess. Los cambios
+# hechos a mano en cPanel se pierden en el siguiente despliegue. Edítala en el
+# repositorio. El acceso lo controla la pantalla de inicio de sesión del panel
+# (cuentas de Supabase); no hay contraseña del servidor.
 
 Options -Indexes
 DirectoryIndex index.html
 ErrorDocument 404 /marca/404.html
 ErrorDocument 503 /marca/mantenimiento.html
-# Sin esta línea, la respuesta «se requiere contraseña» (401) busca una página
-# de error que no existe; WordPress, en la raíz del sitio, se queda con la
-# petición y muestra su propio «no encontrado», así que el navegador nunca
-# llega a pedir la contraseña.
-ErrorDocument 401 default
-
-# Segunda cerradura, antes del inicio de sesión de Supabase: usuario y
-# contraseña del servidor. Los usuarios se crean en cPanel → «Privacidad del
-# directorio» (Directory Privacy) → public_html/panel. Funciona desde la
-# oficina y desde fuera.
-AuthType Basic
-AuthName "Panel MARCA - Ejecutiva Ambiental"
-AuthUserFile "__PASSWD__"
-Require valid-user
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
-  # Siempre por HTTPS. Activa además «Forzar redirección HTTPS» en cPanel →
-  # Dominios, para que la contraseña nunca se pida por HTTP.
+  # Siempre por HTTPS.
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]

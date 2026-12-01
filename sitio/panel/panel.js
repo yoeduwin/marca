@@ -32,7 +32,7 @@ async function sha256Hex(bytes) {
 // =========================================================================
 // SESIÓN (para registrar folios verificables)
 // =========================================================================
-var authState = { user: null, profile: null, recovery: false };
+var authState = { user: null, profile: null, recovery: false, ready: false };
 
 async function loadCurrentProfile() {
   authState.profile = null;
@@ -53,10 +53,57 @@ async function refreshAuth() {
     authState.user = (res && res.data && res.data.session) ? res.data.session.user : null;
     await loadCurrentProfile();
   } catch (e) { authState.user = null; authState.profile = null; }
+  authState.ready = true;
   renderAuthBar();
 }
 
+// ---- Pantalla de acceso ----
+// Decide qué se ve: la pantalla de acceso (cargando, inicio de sesión, nueva
+// contraseña o cuenta sin perfil) o el panel, que sólo aparece con un
+// operador activo.
+function renderAcceso() {
+  var body = document.body;
+  var operando = !!(authState.user && authState.profile && authState.profile.activo && !authState.recovery);
+  body.classList.toggle('acceso-cargando', !!supa && !authState.ready && !authState.recovery);
+  body.classList.toggle('con-sesion', operando);
+  body.classList.toggle('sin-sesion', !operando);
+
+  var form = document.getElementById('formAcceso');
+  var nueva = document.getElementById('formNuevaPass');
+  var sinPerfil = document.getElementById('accesoSinPerfil');
+  form.classList.toggle('hidden', !!(authState.recovery || authState.user));
+  nueva.classList.toggle('hidden', !authState.recovery);
+  sinPerfil.classList.toggle('hidden', !(authState.user && !operando && !authState.recovery));
+
+  if (!supa) {
+    setAccesoMsg('accesoMsg', 'El servicio de acceso no está disponible. Avisa al administrador.');
+    document.getElementById('btnLogin').disabled = true;
+  }
+  if (authState.user && !operando && !authState.recovery) {
+    document.getElementById('accesoSinPerfilTxt').textContent =
+      (authState.user.email || 'Esta cuenta') +
+      ' no tiene un perfil de operador activo. Solicita acceso al administrador.';
+  }
+}
+
+function setAccesoMsg(id, texto, ok) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = texto || '';
+  el.classList.toggle('ok', !!ok);
+}
+
+function traducirErrorAcceso(e) {
+  var m = String((e && e.message) || e || '');
+  if (/invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+  if (/email not confirmed/i.test(m)) return 'Tu correo todavía no está confirmado. Revisa tu bandeja.';
+  if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera unos minutos y vuelve a intentar.';
+  if (/failed to fetch|network/i.test(m)) return 'Sin conexión con el servidor. Revisa tu internet.';
+  return 'No se pudo completar: ' + m;
+}
+
 function renderAuthBar() {
+  renderAcceso();
   var dot = document.getElementById('authDot');
   var info = document.getElementById('authInfoText');
   var actions = document.getElementById('authActions');
@@ -70,11 +117,9 @@ function renderAuthBar() {
   var mgmt = document.getElementById('mgmtPanel');
   if (authState.recovery) {
     dot.classList.add('on');
-    info.textContent = 'Recuperación de contraseña: escribe tu nueva contraseña para el administrador de folios.';
-    actions.innerHTML =
-      '<input type="password" id="authNewPass" placeholder="nueva contraseña" autocomplete="new-password" />' +
-      '<button class="btn-mini" id="btnAuthSetPass" type="button">Guardar contraseña</button>';
-    document.getElementById('btnAuthSetPass').addEventListener('click', doSetNewPassword);
+    // La nueva contraseña se escribe en la pantalla de acceso.
+    info.textContent = 'Recuperación de contraseña';
+    actions.innerHTML = '';
     if (mgmt) mgmt.classList.add('hidden');
     return;
   }
@@ -114,14 +159,8 @@ function renderAuthBar() {
     document.getElementById('btnAuthLogout').addEventListener('click', doLogout);
   } else {
     dot.classList.remove('on');
-    info.textContent = 'Inicia sesión para registrar folios verificables (solo tú).';
-    actions.innerHTML =
-      '<input type="email" id="authEmail" placeholder="correo" autocomplete="username" />' +
-      '<input type="password" id="authPass" placeholder="contraseña" autocomplete="current-password" />' +
-      '<button class="btn-mini" id="btnAuthLogin" type="button">Iniciar sesión</button>' +
-      '<button class="btn-mini ghost" id="btnAuthForgot" type="button">¿Olvidaste tu contraseña?</button>';
-    document.getElementById('btnAuthLogin').addEventListener('click', doLogin);
-    document.getElementById('btnAuthForgot').addEventListener('click', doForgotPassword);
+    info.textContent = 'Sin sesión';
+    actions.innerHTML = '';
     if (mgmt) mgmt.classList.add('hidden');
   }
 }
@@ -326,21 +365,28 @@ async function renderOperadores() {
   });
 }
 
-async function doLogin() {
+async function doLogin(ev) {
+  if (ev) ev.preventDefault();
   if (!supa) return;
-  var email = (document.getElementById('authEmail').value || '').trim();
-  var pass = document.getElementById('authPass').value || '';
-  if (!email || !pass) { alert('Escribe correo y contraseña.'); return; }
-  var btn = document.getElementById('btnAuthLogin');
-  btn.disabled = true; btn.textContent = 'Entrando...';
+  var email = (document.getElementById('loginEmail').value || '').trim();
+  var passEl = document.getElementById('loginPass');
+  var pass = passEl.value || '';
+  if (!email || !pass) { setAccesoMsg('accesoMsg', 'Escribe tu correo y tu contraseña.'); return; }
+  var btn = document.getElementById('btnLogin');
+  btn.disabled = true; btn.textContent = 'Entrando…';
+  setAccesoMsg('accesoMsg', '');
   try {
     var res = await supa.auth.signInWithPassword({ email: email, password: pass });
     if (res.error) throw res.error;
     authState.user = res.data.user;
     await loadCurrentProfile();
+    passEl.value = '';
   } catch (e) {
-    alert('No se pudo iniciar sesión: ' + (e.message || e));
+    setAccesoMsg('accesoMsg', traducirErrorAcceso(e));
+    passEl.value = '';
+    passEl.focus();
   }
+  btn.disabled = false; btn.textContent = 'Entrar';
   renderAuthBar();
 }
 
@@ -355,44 +401,46 @@ async function doLogout() {
 // Envía un correo de recuperación para restablecer la contraseña del admin.
 async function doForgotPassword() {
   if (!supa) return;
-  var emailInput = document.getElementById('authEmail');
+  var emailInput = document.getElementById('loginEmail');
   var email = (emailInput && emailInput.value || '').trim();
   if (!email) {
-    email = (prompt('Escribe el correo del administrador para enviarte el enlace de recuperación:') || '').trim();
+    setAccesoMsg('accesoMsg', 'Escribe tu correo arriba y vuelve a pulsar «¿Olvidaste tu contraseña?».');
+    if (emailInput) emailInput.focus();
+    return;
   }
-  if (!email) return;
-  var btn = document.getElementById('btnAuthForgot');
-  if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+  var btn = document.getElementById('btnForgot');
+  if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
   try {
     var res = await supa.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split('#')[0] });
     if (res.error) throw res.error;
-    alert('Listo. Si "' + email + '" está registrado, te llegará un correo con el enlace para poner una nueva contraseña. Revisa también spam.');
+    setAccesoMsg('accesoMsg', 'Si ' + email + ' está registrado, te llegará un correo con el enlace para poner una nueva contraseña. Revisa también spam.', true);
   } catch (e) {
-    alert('No se pudo enviar el correo de recuperación: ' + (e.message || e));
+    setAccesoMsg('accesoMsg', traducirErrorAcceso(e));
   }
   if (btn) { btn.disabled = false; btn.textContent = '¿Olvidaste tu contraseña?'; }
 }
 
 // Establece la nueva contraseña durante la sesión de recuperación (evento PASSWORD_RECOVERY).
-async function doSetNewPassword() {
+async function doSetNewPassword(ev) {
+  if (ev) ev.preventDefault();
   if (!supa) return;
-  var input = document.getElementById('authNewPass');
+  var input = document.getElementById('loginNewPass');
   var pass = (input && input.value || '');
-  if (pass.length < 6) { alert('La contraseña debe tener al menos 6 caracteres.'); return; }
-  var btn = document.getElementById('btnAuthSetPass');
-  if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+  if (pass.length < 8) { setAccesoMsg('accesoMsgNueva', 'La contraseña debe tener al menos 8 caracteres.'); return; }
+  var btn = document.getElementById('btnSetPass');
+  if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
   try {
     var res = await supa.auth.updateUser({ password: pass });
     if (res.error) throw res.error;
+    input.value = '';
     authState.recovery = false;
     authState.user = res.data.user;
     await loadCurrentProfile();
     renderAuthBar();
-    alert('Contraseña actualizada. Ya tienes sesión activa.');
   } catch (e) {
-    alert('No se pudo actualizar la contraseña: ' + (e.message || e));
-    if (btn) { btn.disabled = false; btn.textContent = 'Guardar contraseña'; }
+    setAccesoMsg('accesoMsgNueva', traducirErrorAcceso(e));
   }
+  if (btn) { btn.disabled = false; btn.textContent = 'Guardar contraseña'; }
 }
 
 // Registra la revisión y reemplaza la anterior dentro de una sola transacción.
@@ -1682,7 +1730,11 @@ syncToForm();
 bindEvents();
 renderUI();
 
-// Sesión de verificación
+// Sesión y pantalla de acceso
+document.getElementById('formAcceso').addEventListener('submit', doLogin);
+document.getElementById('btnForgot').addEventListener('click', doForgotPassword);
+document.getElementById('formNuevaPass').addEventListener('submit', doSetNewPassword);
+document.getElementById('btnSalirSinPerfil').addEventListener('click', doLogout);
 renderAuthBar();
 refreshAuth();
 (function () {
