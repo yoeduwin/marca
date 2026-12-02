@@ -28,6 +28,9 @@ index.html, verificar.html  redirecciones de GitHub Pages: NO BORRAR, los QR
 La publicación, la contraseña del panel, el modo mantenimiento y las
 actualizaciones están en [`MIGRACION_CPANEL.md`](MIGRACION_CPANEL.md).
 
+La historia de cambios y los pendientes están en
+[`CHANGELOG.md`](CHANGELOG.md).
+
 ## Folios y revisiones
 
 El folio y la fecha de emisión se capturan a mano: el folio proviene del sistema operativo de la empresa, y la fecha es la del informe, que no siempre es el día en que se genera el archivo —un informe emitido el 10 puede entregarse el 25, después de que el cliente lo valida—. El certificado imprime esa fecha y conserva aparte, en su pie, el día real de generación; la base guarda además `created_at`, el sello inmutable de cuándo se registró. Cada emisión recibe además:
