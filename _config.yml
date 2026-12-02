@@ -7,3 +7,5 @@ exclude:
   - README.md
   - MIGRACION_CPANEL.md
   - INTEGRACION_ACCESO_QR.md
+  - CHANGELOG.md
+  - CLAUDE.md
